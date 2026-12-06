@@ -2,12 +2,12 @@
 <templates xml:space="preserve">
     <t t-name="iw_so_invoice_status.SalesInvoiceDashboard">
         <section class="o_iw_invoice_dashboard d-flex flex-wrap gap-2 px-3 pt-2 pb-3"
-                 aria-label="Invoice counts" aria-live="polite" t-att-aria-busy="this.state.loading">
+                 aria-label="Invoice counts" aria-live="polite" t-att-aria-busy="this.state.loading ? 'true' : 'false'">
             <t t-foreach="this.cards" t-as="card" t-key="card.key">
                 <button type="button" class="btn rounded px-4 py-3 text-center"
                         style="min-width:150px" t-att-style="card.style + ';min-width:150px'"
                         t-att-class="{'border-2 border-primary': this.state.card === card.key}"
-                        t-att-data-card="card.key" t-att-aria-pressed="this.state.card === card.key"
+                        t-att-data-card="card.key" t-att-aria-pressed="this.state.card === card.key ? 'true' : 'false'"
                         t-on-click="this.onCardClick">
                     <span class="d-block fs-4 fw-bold" t-out="this.count(card.key)"/>
                     <span class="d-block fw-semibold" t-out="card.label"/>
