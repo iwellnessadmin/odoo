@@ -3,6 +3,40 @@ from odoo.exceptions import AccessError, MissingError
 
 STATUS_FIELD = "iw_so_invoice_status"
 UNKNOWN = "—"
+STATUS_LABELS = ("Sales Order", "Draft Invoice", "Posted Invoice")
+DASHBOARD_FILTER_FIELDS = frozenset({
+    "id", "name", "state", "company_id", "user_id", "partner_id", "team_id",
+    "create_uid", "write_uid", "date_order", "create_date", "write_date",
+    "validity_date", "commitment_date", "x_studio_delivery_date", "invoice_status",
+    "delivery_status", "warehouse_id", "pricelist_id", "currency_id", "amount_total",
+    "amount_untaxed", "client_order_ref", "origin", "reference", "campaign_id",
+    "medium_id", "source_id",
+})
+DASHBOARD_FILTER_OPERATORS = frozenset({
+    "=", "!=", "<", ">", "<=", ">=", "in", "not in", "like", "not like",
+    "ilike", "not ilike", "=like", "=ilike", "=?", "child_of", "parent_of",
+})
+
+
+def _validate_dashboard_domain(domain):
+    """Do not allow aggregate queries over hidden invoice relations or fields."""
+    if not isinstance(domain, (list, tuple)) or len(domain) > 200:
+        raise AccessError("Counts are unavailable for this filter.")
+    for term in domain:
+        if isinstance(term, str) and term in ("&", "|", "!"):
+            continue
+        if (not isinstance(term, (list, tuple)) or len(term) != 3
+                or not isinstance(term[0], str) or term[0] not in DASHBOARD_FILTER_FIELDS
+                or not isinstance(term[1], str) or term[1] not in DASHBOARD_FILTER_OPERATORS):
+            raise AccessError("Counts are unavailable for this filter.")
+        value = term[2]
+        values = value if term[1] in ("in", "not in") else [value]
+        if not isinstance(values, (list, tuple)) or len(values) > 1000:
+            raise AccessError("Counts are unavailable for this filter.")
+        if any(not isinstance(item, (str, int, float, bool, type(None)))
+               or (isinstance(item, str) and len(item) > 1000) for item in values):
+            raise AccessError("Counts are unavailable for this filter.")
+    return list(domain)
 
 
 def _bounded_status(caller_order, company_id):
@@ -78,6 +112,23 @@ class SaleOrder(models.Model):
         string="Status", compute="_compute_iw_so_invoice_status", compute_sudo=False,
         readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
     )
+
+    @api.model
+    def iw_get_invoice_status_counts(self, domain):
+        """Count the complete current filtered SO set under ordinary caller access."""
+        if self.env.su or not self.env.user.has_group("sales_team.group_sale_salesman"):
+            raise AccessError("Sales order counts are unavailable.")
+        domain = _validate_dashboard_domain(domain)
+        company_id = self.env.company.id
+        orders = self.with_context({}, allowed_company_ids=[company_id]).search([
+            ("company_id", "=", company_id), ("state", "=", "sale"),
+        ] + domain, order="id")
+        counts = dict.fromkeys(STATUS_LABELS, 0)
+        for order in orders:
+            status = order.iw_so_invoice_status
+            if status in counts:
+                counts[status] += 1
+        return counts
 
     @api.depends_context("uid", "company")
     @api.depends(
