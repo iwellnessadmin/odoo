@@ -166,3 +166,67 @@ class SaleOrder(models.Model):
         if STATUS_FIELD in vals:
             raise AccessError("Sales order invoice status is read-only.")
         return super().write(vals)
+
+INVOICE_COUNT_KEYS = ("draft", "posted", "partial", "paid", "total")
+INVOICE_FILTER_FIELDS = frozenset({
+    "id", "name", "state", "payment_state", "move_type", "company_id", "partner_id",
+    "commercial_partner_id", "invoice_date", "invoice_date_due", "date", "create_date",
+    "write_date", "create_uid", "write_uid", "invoice_user_id", "invoice_origin",
+    "ref", "payment_reference", "journal_id", "currency_id", "team_id",
+    "x_sales_channel_id", "delivery_date", "invoice_payment_term_id",
+})
+INVOICE_FILTER_OPERATORS = frozenset({
+    "=", "!=", "<", ">", "<=", ">=", "in", "not in", "like", "not like",
+    "ilike", "not ilike", "=like", "=ilike", "=?",
+})
+
+
+def _validate_invoice_count_domain(domain):
+    """Only ordinary visible invoice search fields, never relational subqueries."""
+    if not isinstance(domain, (list, tuple)) or len(domain) > 200:
+        raise AccessError("Invoice counts are unavailable for this filter.")
+    for term in domain:
+        if isinstance(term, str) and term in ("&", "|", "!"):
+            continue
+        if (not isinstance(term, (list, tuple)) or len(term) != 3
+                or not isinstance(term[0], str) or term[0] not in INVOICE_FILTER_FIELDS
+                or not isinstance(term[1], str) or term[1] not in INVOICE_FILTER_OPERATORS):
+            raise AccessError("Invoice counts are unavailable for this filter.")
+        values = term[2] if term[1] in ("in", "not in") else [term[2]]
+        if not isinstance(values, (list, tuple)) or len(values) > 1000:
+            raise AccessError("Invoice counts are unavailable for this filter.")
+        if any(not isinstance(item, (str, int, float, bool, type(None)))
+               or (isinstance(item, str) and len(item) > 1000) for item in values):
+            raise AccessError("Invoice counts are unavailable for this filter.")
+    return list(domain)
+
+
+def _invoice_group_counts(groups):
+    counts = dict.fromkeys(INVOICE_COUNT_KEYS, 0)
+    for state, payment_state, count in groups:
+        counts["total"] += count
+        if state == "draft":
+            counts["draft"] += count
+        elif state == "posted":
+            key = payment_state if payment_state in ("partial", "paid") else "posted"
+            counts[key] += count
+    return counts
+
+
+class AccountMove(models.Model):
+    _inherit = "account.move"
+
+    @api.model
+    def iw_get_sales_invoice_counts(self, domain):
+        """Five SD03 counts for the complete ordinary caller-visible invoice scope."""
+        if self.env.su or not self.env.user.has_group("sales_team.group_sale_salesman"):
+            raise AccessError("Sales invoice counts are unavailable.")
+        domain = _validate_invoice_count_domain(domain)
+        company_id = self.env.company.id
+        invoices = self.with_context({}, allowed_company_ids=[company_id])
+        groups = invoices._read_group(
+            [("company_id", "=", company_id), ("move_type", "=", "out_invoice")] + domain,
+            groupby=["state", "payment_state"], aggregates=["__count"],
+        )
+        return _invoice_group_counts(groups)
+
