@@ -38,7 +38,8 @@ function hybridDomain() {
 
 export class InvoiceSearchModel extends SearchModel {
     get selectedCard() {
-        return this._iwInvoiceCard || "total";
+        const key = super.context.iw_fw03_card;
+        return TILE_DOMAINS.has(key) ? key : "total";
     }
 
     get dashboardDomain() {
@@ -57,19 +58,32 @@ export class InvoiceSearchModel extends SearchModel {
         if (!TILE_DOMAINS.has(key) || key === this.selectedCard) {
             return;
         }
-        this._iwInvoiceCard = key;
+        const blocked = this.blockNotification;
+        this.blockNotification = true;
+        try {
+            const ownedGroups = new Set(Object.values(this.searchItems)
+                .filter(item => item.type === "filter" && item.name === "iw_fw03_dashboard_card")
+                .map(item => item.groupId));
+            for (const groupId of ownedGroups) {
+                this.deactivateGroup(groupId);
+            }
+            this._reset();
+            if (key !== "total" || super.context.iw_fw03_card) {
+                const labels = {draft: "Draft", posted: "Posted", partial: "Partially Paid", paid: "Fully Paid", total: "Total"};
+                this.createNewFilters([{
+                    name: "iw_fw03_dashboard_card",
+                    description: labels[key],
+                    domain: "[]",
+                    context: {iw_fw03_card: key},
+                    invisible: "True",
+                }]);
+            }
+        } finally {
+            this.blockNotification = blocked;
+        }
         await this._notify();
     }
 
-    exportState() {
-        return {...super.exportState(), iwFw03InvoiceCard: this.selectedCard};
-    }
-
-    _importState(state) {
-        const {iwFw03InvoiceCard, ...nativeState} = state;
-        super._importState(nativeState);
-        this._iwInvoiceCard = TILE_DOMAINS.has(iwFw03InvoiceCard) ? iwFw03InvoiceCard : "total";
-    }
 }
 
 export class SalesInvoiceDashboard extends Component {
@@ -101,7 +115,8 @@ export class SalesInvoiceDashboard extends Component {
         const model = this.env.searchModel;
         this.state.card = model.selectedCard;
         const domain = model.dashboardDomain;
-        const context = model.context;
+        const context = {...model.context};
+        delete context.iw_fw03_card;
         const key = JSON.stringify([domain, context]);
         if (!force && key === this.scopeKey && !this.state.error) {
             return;
