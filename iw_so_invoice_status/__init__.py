@@ -230,3 +230,45 @@ class AccountMove(models.Model):
         )
         return _invoice_group_counts(groups)
 
+def _visible_customer_number(document):
+    """Read the selected customer's number with the caller's existing access."""
+    try:
+        document.check_access("read")
+        partner = document.partner_id
+        if not partner:
+            return False
+        partner.check_access("read")
+        return partner.x_studio_customer_no or False
+    except (AccessError, MissingError):
+        return False
+
+
+class SaleOrderListColumns(models.Model):
+    _inherit = "sale.order"
+
+    iw_customer_no = fields.Char(
+        string="Customer No.", compute="_compute_iw_customer_no", compute_sudo=False,
+        readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
+    )
+
+    @api.depends_context("uid", "company")
+    @api.depends("partner_id", "partner_id.x_studio_customer_no")
+    def _compute_iw_customer_no(self):
+        for order in self:
+            order.iw_customer_no = _visible_customer_number(order)
+
+
+class AccountMoveListColumns(models.Model):
+    _inherit = "account.move"
+
+    iw_customer_no = fields.Char(
+        string="Customer No.", compute="_compute_iw_customer_no", compute_sudo=False,
+        readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
+    )
+
+    @api.depends_context("uid", "company")
+    @api.depends("partner_id", "partner_id.x_studio_customer_no")
+    def _compute_iw_customer_no(self):
+        for move in self:
+            move.iw_customer_no = _visible_customer_number(move)
+
