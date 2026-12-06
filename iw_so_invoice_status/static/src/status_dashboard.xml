@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="iw_so_invoice_status.Dashboard">
+        <section class="o_iw_so_status_dashboard px-3 pt-3 pb-4" aria-label="Sales Order counts" aria-live="polite" t-att-aria-busy="state.loading ? 'true' : 'false'">
+            <div class="d-flex flex-wrap gap-2">
+                <div class="rounded px-4 py-3 text-center" style="min-width: 150px; background-color: #fce7d6; color: #8b470b;">
+                    <div class="fs-3 fw-bold" t-esc="count('Sales Order')"/>
+                    <div class="fw-semibold">Sales Order</div>
+                </div>
+                <div class="rounded px-4 py-3 text-center" style="min-width: 150px; background-color: #e6ddf5; color: #51358a;">
+                    <div class="fs-3 fw-bold" t-esc="count('Draft Invoice')"/>
+                    <div class="fw-semibold">Draft Invoice</div>
+                </div>
+                <div class="rounded px-4 py-3 text-center" style="min-width: 150px; background-color: #d7eff2; color: #135c68;">
+                    <div class="fs-3 fw-bold" t-esc="count('Posted Invoice')"/>
+                    <div class="fw-semibold">Posted Invoice</div>
+                </div>
+            </div>
+            <small t-if="state.error" class="text-muted d-block mt-2">Counts unavailable for the current filter. The order list remains available.</small>
+        </section>
+    </t>
+</templates>
