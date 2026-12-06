@@ -79,7 +79,7 @@ class SaleOrder(models.Model):
         readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
     )
 
-    @api.depends_context("uid", "company", "active_test")
+    @api.depends_context("uid", "company")
     @api.depends(
         "state", "company_id", "order_line.display_type", "order_line.is_downpayment",
         "order_line.product_uom_qty", "order_line.product_uom_id",
