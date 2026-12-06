@@ -1,6 +1,5 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, MissingError
-from odoo.tools.float_utils import float_compare
 
 STATUS_FIELD = "iw_so_invoice_status"
 UNKNOWN = "—"
@@ -50,20 +49,20 @@ def _bounded_status(caller_order, company_id):
     if states not in (set(), {"cancel"}, {"draft"}, {"posted"}):
         return UNKNOWN
     for line in lines:
-        rounding = line.product_uom_id.rounding
-        if not rounding or rounding <= 0:
+        uom = line.product_uom_id
+        if not uom:
             return UNKNOWN
         ordered, billed, remaining = line.product_uom_qty, line.qty_invoiced, line.qty_to_invoice
-        if float_compare(ordered, 0, precision_rounding=rounding) <= 0:
+        if uom.compare(ordered, 0) <= 0:
             return UNKNOWN
         if states in (set(), {"cancel"}):
-            if float_compare(billed, 0, precision_rounding=rounding) != 0:
+            if uom.compare(billed, 0) != 0:
                 return UNKNOWN
-            remaining_sign = float_compare(remaining, 0, precision_rounding=rounding)
+            remaining_sign = uom.compare(remaining, 0)
             if remaining_sign < 0:
                 return UNKNOWN
-        elif (float_compare(billed, ordered, precision_rounding=rounding) != 0
-              or float_compare(remaining, 0, precision_rounding=rounding) != 0):
+        elif (uom.compare(billed, ordered) != 0
+              or uom.compare(remaining, 0) != 0):
             return UNKNOWN
     if states == {"draft"}:
         return "Draft Invoice"
@@ -83,7 +82,7 @@ class SaleOrder(models.Model):
     @api.depends_context("uid", "company", "active_test")
     @api.depends(
         "state", "company_id", "order_line.display_type", "order_line.is_downpayment",
-        "order_line.product_uom_qty", "order_line.product_uom_id.rounding",
+        "order_line.product_uom_qty", "order_line.product_uom_id",
         "order_line.qty_invoiced", "order_line.qty_to_invoice",
         "order_line.invoice_lines.sale_line_ids", "order_line.invoice_lines.move_id.state",
         "order_line.invoice_lines.move_id.move_type",
