@@ -272,3 +272,73 @@ class AccountMoveListColumns(models.Model):
         for move in self:
             move.iw_customer_no = _visible_customer_number(move)
 
+# Owner approved the narrow source-attribution read on 7 December 2026 HKT.
+
+
+def _bounded_invoice_order_creator(caller_move, company_id):
+    """Return only a creator name for a single complete current source SO."""
+    move = caller_move.with_context(
+        {}, allowed_company_ids=[company_id], prefetch_fields=False, active_test=False
+    ).sudo()
+    if move.company_id.id != company_id or move.move_type != "out_invoice":
+        return False
+    invoice_lines = move.invoice_line_ids
+    if any(line.display_type not in ("product", "line_section", "line_subsection", "line_note")
+           for line in invoice_lines):
+        return False
+    lines = invoice_lines.filtered(lambda line: line.display_type == "product")
+    if not lines:
+        return False
+    source_orders = move.env["sale.order"]
+    for line in lines:
+        if line.company_id.id != company_id or not line.sale_line_ids:
+            return False
+        for source_line in line.sale_line_ids:
+            order = source_line.order_id
+            if (not order or source_line.company_id.id != company_id
+                    or order.company_id.id != company_id):
+                return False
+            source_orders |= order
+    if len(source_orders) != 1 or not source_orders.create_uid:
+        return False
+    return source_orders.create_uid.name or False
+
+
+class InvoiceOrderCreator(models.Model):
+    _inherit = "account.move"
+
+    iw_order_creator = fields.Char(
+        string="Order Creator", compute="_compute_iw_order_creator", compute_sudo=False,
+        readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
+    )
+
+    @api.depends_context("uid", "company")
+    @api.depends(
+        "company_id", "move_type", "invoice_line_ids.display_type",
+        "invoice_line_ids.sale_line_ids.order_id.create_uid.name",
+    )
+    def _compute_iw_order_creator(self):
+        allowed = not self.env.su and self.env.user.has_group("sales_team.group_sale_salesman")
+        for move in self:
+            value = False
+            if allowed and isinstance(move.id, int) and move.id > 0:
+                try:
+                    move.check_access("read")
+                    company_id = move.env.company.id
+                    if move.company_id.id == company_id and move.move_type == "out_invoice":
+                        value = _bounded_invoice_order_creator(move, company_id)
+                except (AccessError, MissingError):
+                    value = False
+            move.iw_order_creator = value
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if ("default_iw_order_creator" in self.env.context
+                or any("iw_order_creator" in vals for vals in vals_list)):
+            raise AccessError("Order Creator is read-only.")
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if "iw_order_creator" in vals:
+            raise AccessError("Order Creator is read-only.")
+        return super().write(vals)
