@@ -166,7 +166,7 @@ class SpreadsheetDashboard(models.Model):
                 unresolved = True
                 continue
             # Signed company-currency amount already carries credit-note sign.
-            facts.append((source.user_id.id, source.create_uid.id, move.amount_untaxed_signed))
+            facts.append((source.user_id.id, source.iw_order_creator_id.id, move.amount_untaxed_signed))
         own, created, total, ranking = aggregate(members.ids, caller_id, facts)
 
         target_model = self.env["iw.ds.target"].with_context({}, allowed_company_ids=[company.id]).sudo()
@@ -212,7 +212,7 @@ class SpreadsheetDashboard(models.Model):
             if any(line.company_id.id != company_id or not line.sale_line_ids for line in lines):
                 return False
             orders = lines.sale_line_ids.order_id
-            if len(orders) != 1 or orders.company_id.id != company_id or not orders.user_id or not orders.create_uid:
+            if len(orders) != 1 or orders.company_id.id != company_id or not orders.user_id or not orders.iw_order_creator_id:
                 return False
             return orders
 
