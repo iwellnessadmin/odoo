@@ -94,7 +94,7 @@ def snapshot(data, locale):
     sheet = {
         "id": "iw-direct-sales-results", "name": "Direct Sales", "colNumber": 6,
         "rowNumber": max(42, end + len(notes) + 3),
-        "cols": {str(i): {"size": n} for i, n in enumerate([255, 185, 200, 135, 145, 190])},
+        "cols": {str(i): {"size": n} for i, n in enumerate([235, 130, 145, 110, 115, 165])},
         "rows": rows, "cells": cells, "styles": styles, "formats": {}, "borders": {},
         "merges": [], "figures": [], "areGridLinesVisible": False, "isVisible": True,
         "backgroundColor": "#F8FAFC", "conditionalFormats": [], "dataValidationRules": [],
