@@ -1,0 +1,4 @@
+id,name,model_id/id,group_id/id,operation,domain
+access_ds_target_manager,Direct Sales target manager,model_iw_ds_target,iw_ds_dashboard.group_ds_dashboard_manager,crud,"[('company_id', 'in', company_ids)]"
+access_ds_calendar_manager,Direct Sales calendar manager,model_iw_ds_calendar,iw_ds_dashboard.group_ds_dashboard_manager,crud,"[('company_id', 'in', company_ids)]"
+access_ds_calendar_exception_manager,Direct Sales calendar exception manager,model_iw_ds_calendar_exception,iw_ds_dashboard.group_ds_dashboard_manager,crud,"[('company_id', 'in', company_ids)]"

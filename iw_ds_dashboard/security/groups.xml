@@ -1,0 +1,7 @@
+<odoo>
+  <record id="group_ds_dashboard_manager" model="res.groups">
+    <field name="name">Direct Sales Targets and Calendar</field>
+    <field name="privilege_id" ref="spreadsheet_dashboard.res_groups_privilege_dashboard"/>
+    <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+  </record>
+</odoo>
