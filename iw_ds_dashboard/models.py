@@ -236,7 +236,7 @@ class SpreadsheetDashboard(models.Model):
         data = self._iw_ds_payload()
         locale = self.env["res.lang"]._get_user_spreadsheet_locale()
         return json.dumps({"snapshot": snapshot(data, locale), "revisions": [],
-                           "default_currency": self.env["res.currency"]._get_company_currency_for_spreadsheet(),
+                           "default_currency": self.env["res.currency"].get_company_currency_for_spreadsheet(),
                            "is_published": self.is_published,
                            "translation_namespace": self._get_dashboard_translation_namespace()})
 
