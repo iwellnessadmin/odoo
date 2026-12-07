@@ -1,12 +1,13 @@
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, MissingError
+from odoo.exceptions import AccessError, MissingError, ValidationError
+from odoo.tools.sql import column_exists
 
 STATUS_FIELD = "iw_so_invoice_status"
 UNKNOWN = "—"
 STATUS_LABELS = ("Sales Order", "Draft Invoice", "Posted Invoice")
 DASHBOARD_FILTER_FIELDS = frozenset({
     "id", "name", "state", "company_id", "user_id", "partner_id", "team_id",
-    "create_uid", "write_uid", "date_order", "create_date", "write_date",
+    "create_uid", "iw_order_creator_id", "write_uid", "date_order", "create_date", "write_date",
     "validity_date", "commitment_date", "x_studio_delivery_date", "invoice_status",
     "delivery_status", "warehouse_id", "pricelist_id", "currency_id", "amount_total",
     "amount_untaxed", "client_order_ref", "origin", "reference", "campaign_id",
@@ -107,6 +108,31 @@ def _bounded_status(caller_order, company_id):
 
 class SaleOrder(models.Model):
     _inherit = "sale.order"
+
+    iw_order_creator_id = fields.Many2one(
+        "res.users", string="Order Creator", required=True,
+        default=lambda self: self.env.user, copy=False, tracking=True,
+        ondelete="restrict",
+        domain="[('share', '=', False), ('active', '=', True), ('company_ids', 'in', [company_id])]",
+        help="Business order creator. Defaults to the logged-in user and can be corrected. The original Created by audit remains unchanged.",
+    )
+
+    def _auto_init(self):
+        # Create and backfill before the ORM applies the new field's default.
+        # Otherwise all historical orders would inherit the upgrade user.
+        if not column_exists(self.env.cr, "sale_order", "iw_order_creator_id"):
+            self.env.cr.execute("ALTER TABLE sale_order ADD COLUMN iw_order_creator_id INTEGER")
+            self.env.cr.execute(
+                "UPDATE sale_order SET iw_order_creator_id = create_uid WHERE create_uid IS NOT NULL"
+            )
+        return super()._auto_init()
+
+    @api.constrains("iw_order_creator_id", "company_id")
+    def _check_iw_order_creator_company(self):
+        for order in self:
+            creator = order.iw_order_creator_id
+            if creator and (creator.share or order.company_id not in creator.company_ids):
+                raise ValidationError("Order Creator must be an internal user of the order company.")
 
     iw_so_invoice_status = fields.Char(
         string="Status", compute="_compute_iw_so_invoice_status", compute_sudo=False,
@@ -299,9 +325,9 @@ def _bounded_invoice_order_creator(caller_move, company_id):
                     or order.company_id.id != company_id):
                 return False
             source_orders |= order
-    if len(source_orders) != 1 or not source_orders.create_uid:
+    if len(source_orders) != 1 or not source_orders.iw_order_creator_id:
         return False
-    return source_orders.create_uid.name or False
+    return source_orders.iw_order_creator_id.name or False
 
 
 class InvoiceOrderCreator(models.Model):
@@ -315,7 +341,7 @@ class InvoiceOrderCreator(models.Model):
     @api.depends_context("uid", "company")
     @api.depends(
         "company_id", "move_type", "invoice_line_ids.display_type",
-        "invoice_line_ids.sale_line_ids.order_id.create_uid.name",
+        "invoice_line_ids.sale_line_ids.order_id.iw_order_creator_id.name",
     )
     def _compute_iw_order_creator(self):
         allowed = not self.env.su and self.env.user.has_group("sales_team.group_sale_salesman")
@@ -392,7 +418,7 @@ class InvoiceCustomerOwner(models.Model):
         "invoice_line_ids.company_id", "invoice_line_ids.sale_line_ids",
         "invoice_line_ids.sale_line_ids.company_id",
         "invoice_line_ids.sale_line_ids.order_id.company_id",
-        "invoice_line_ids.sale_line_ids.order_id.create_uid.name",
+        "invoice_line_ids.sale_line_ids.order_id.iw_order_creator_id.name",
         "invoice_line_ids.sale_line_ids.order_id.user_id.name",
     )
     def _compute_iw_customer_owner(self):
