@@ -342,3 +342,81 @@ class InvoiceOrderCreator(models.Model):
         if "iw_order_creator" in vals:
             raise AccessError("Order Creator is read-only.")
         return super().write(vals)
+
+
+def _visible_invoice_customer_owner(move, company_id):
+    """Return the readable source SO owner; never elevate the owner read."""
+    # Revalidate completeness now; the cached creator field is not a certificate.
+    # This existing helper returns only the already approved creator name.
+    if not _bounded_invoice_order_creator(move, company_id):
+        return False
+    invoice_lines = move.invoice_line_ids
+    invoice_lines.check_access("read")
+    lines = invoice_lines.filtered(lambda line: line.display_type == "product")
+    if not lines:
+        return False
+    source_orders = move.env["sale.order"]
+    for line in lines:
+        if line.company_id.id != company_id or not line.sale_line_ids:
+            return False
+        source_lines = line.sale_line_ids
+        source_lines.check_access("read")
+        for source_line in source_lines:
+            order = source_line.order_id
+            if not order:
+                return False
+            order.check_access("read")
+            if source_line.company_id.id != company_id or order.company_id.id != company_id:
+                return False
+            source_orders |= order
+    if len(source_orders) != 1:
+        return False
+    owner = source_orders.user_id
+    if not owner:
+        return False
+    owner.check_access("read")
+    return owner.name or False
+
+
+class InvoiceCustomerOwner(models.Model):
+    _inherit = "account.move"
+
+    iw_customer_owner = fields.Char(
+        string="Customer Owner", compute="_compute_iw_customer_owner", compute_sudo=False,
+        readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
+    )
+
+    @api.depends_context("uid", "company")
+    @api.depends(
+        "company_id", "move_type", "invoice_line_ids.display_type",
+        "invoice_line_ids.company_id", "invoice_line_ids.sale_line_ids",
+        "invoice_line_ids.sale_line_ids.company_id",
+        "invoice_line_ids.sale_line_ids.order_id.company_id",
+        "invoice_line_ids.sale_line_ids.order_id.create_uid.name",
+        "invoice_line_ids.sale_line_ids.order_id.user_id.name",
+    )
+    def _compute_iw_customer_owner(self):
+        allowed = not self.env.su and self.env.user.has_group("sales_team.group_sale_salesman")
+        for move in self:
+            value = False
+            if allowed and isinstance(move.id, int) and move.id > 0:
+                try:
+                    move.check_access("read")
+                    company_id = move.env.company.id
+                    if move.company_id.id == company_id and move.move_type == "out_invoice":
+                        value = _visible_invoice_customer_owner(move, company_id)
+                except (AccessError, MissingError):
+                    value = False
+            move.iw_customer_owner = value
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if ("default_iw_customer_owner" in self.env.context
+                or any("iw_customer_owner" in vals for vals in vals_list)):
+            raise AccessError("Customer Owner is read-only.")
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if "iw_customer_owner" in vals:
+            raise AccessError("Customer Owner is read-only.")
+        return super().write(vals)
