@@ -1,0 +1,10 @@
+{
+    "name": "iWellness Direct Sales Results Dashboard",
+    "version": "20.0.1.0.0",
+    "author": "iWellness",
+    "license": "LGPL-3",
+    "depends": ["sale_management", "account", "spreadsheet_dashboard_edition"],
+    "data": ["security/groups.xml", "security/ir.access.csv", "views/configuration.xml"],
+    "installable": True,
+    "auto_install": False,
+}
