@@ -5,7 +5,7 @@ audience checks. Private figures are computed in the actual requester's context.
 There are no financial IDs or user-selectable attribution parameters here.
 """
 from odoo import api, fields, models, tools
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 
 
 class NativeSummary(models.Model):
@@ -78,11 +78,14 @@ class NativeMember(models.Model):
 
     def init(self):
         tools.drop_view_if_exists(self.env.cr, self._table)
-        # IDs identify a read-only view, not persistent business records. Member
-        # changes regenerate its rows; no write action or stored reference uses it.
+        # Pair source and membership IDs without renumbering surviving rows.
+        # The source bound keeps this integer exact in native JavaScript clients.
+        self.env['spreadsheet.dashboard'].search([
+            ('iw_ds_enabled', '=', True)
+        ])._iw_ds_check_native_id_range()
         self.env.cr.execute("""
             CREATE VIEW iw_ds_native_member AS
-            SELECT row_number() OVER (ORDER BY d.id, m.id)::integer AS id,
+            SELECT ((d.id::bigint << 32) | m.id::bigint) AS id,
                    d.id AS report_id, d.iw_ds_company_id AS company_id,
                    u.id AS user_id, p.name AS member_name
             FROM spreadsheet_dashboard d
@@ -111,6 +114,14 @@ class SpreadsheetDashboard(models.Model):
         "spreadsheet.dashboard", string="Direct Sales native data source",
         domain=[("iw_ds_enabled", "=", True)], copy=False,
     )
+
+    @api.constrains('iw_ds_enabled')
+    def _iw_ds_check_native_id_range(self):
+        for source in self.filtered('iw_ds_enabled'):
+            if not 0 < source.id < 2 ** 21:
+                raise ValidationError(
+                    'Direct Sales source ID exceeds the native spreadsheet safe-integer range.'
+                )
 
     def _iw_ds_sync_allowed_users(self):
         result = super()._iw_ds_sync_allowed_users()
