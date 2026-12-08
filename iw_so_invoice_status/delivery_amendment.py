@@ -19,8 +19,8 @@ class SaleOrderDeliveryAmendment(models.Model):
     iw_can_amend_delivery_method = fields.Boolean(compute="_compute_iw_can_amend_delivery_method")
 
     @api.depends(
-        "state", "locked", "invoice_ids.state", "warehouse_id", "warehouse_id.active",
-        "picking_ids.state", "picking_ids.move_ids.state", "picking_ids.move_ids.picked",
+        "state", "locked", "iw_attribution_revision", "invoice_ids.state",
+        "warehouse_id", "warehouse_id.active", "picking_ids.state", "picking_ids.move_ids.state",
     )
     @api.depends_context("uid", "company")
     def _compute_iw_can_amend_delivery_method(self):
@@ -35,12 +35,14 @@ class SaleOrderDeliveryAmendment(models.Model):
         warehouse = order.warehouse_id
         if order.locked or not warehouse.active or warehouse.company_id != order.company_id:
             return False
-        if any(invoice.state != "cancel" for invoice in order.invoice_ids):
+        if any(
+            invoice.state == "posted" or invoice._iw_attribution_snapshot().lock_active
+            for invoice in order._iw_invoices_for_lock()
+        ):
             return False
         transfers = order.picking_ids.filtered(lambda picking: picking.state != "cancel")
         return not any(picking.state == "done" for picking in transfers) and not any(
-            move.picked or move.state == "done"
-            for move in transfers.move_ids if move.state != "cancel"
+            move.state == "done" for move in transfers.move_ids
         )
 
     def write(self, vals):
@@ -53,7 +55,7 @@ class SaleOrderDeliveryAmendment(models.Model):
                 for order in changed:
                     warehouse = order.sudo().warehouse_id
                     if not order._iw_delivery_method_is_open():
-                        raise UserError(_("Delivery Method can be changed before invoicing and picking the order."))
+                        raise UserError(_("Delivery Method can be changed before the invoice is posted and the order is delivered."))
                     if (
                         WAREHOUSE_BY_METHOD.get(vals[DELIVERY_METHOD]) != warehouse.code
                         or vals.get("warehouse_id", warehouse.id) != warehouse.id
