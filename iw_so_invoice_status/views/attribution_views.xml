@@ -27,6 +27,7 @@
             <xpath expr="//form/sheet" position="inside">
                 <field name="iw_can_change_order_creator" invisible="1"/>
                 <field name="iw_can_amend_delivery_method" invisible="1"/>
+                <field name="iw_can_amend_confirmed_pricelist" invisible="1"/>
             </xpath>
             <xpath expr="//form//field[@name='delivery_status' and @widget='badge']" position="attributes">
                 <attribute name="invisible">1</attribute>
