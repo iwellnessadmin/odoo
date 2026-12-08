@@ -12,19 +12,19 @@ export class OrderCreatorField extends Component {
     static components = { Dropdown, DropdownItem };
     props = useProps(standardFieldProps);
     static template = xml`
-        <Dropdown t-if="canChangeCreator" beforeOpen.bind="loadCreators" disabled="state.saving">
-            <button type="button" t-att-id="props.id" class="btn btn-link dropdown-toggle p-0 text-start"
-                    t-att-disabled="state.saving">
-                <t t-out="creatorName"/>
+        <Dropdown t-if="this.canChangeCreator" beforeOpen.bind="this.loadCreators" disabled="this.state.saving">
+            <button type="button" t-att-id="this.props.id" class="btn btn-link dropdown-toggle p-0 text-start"
+                    t-att-disabled="this.state.saving">
+                <t t-out="this.creatorName"/>
             </button>
             <t t-set-slot="content">
-                <DropdownItem t-foreach="state.creators" t-as="creator" t-key="creator.id"
-                              onSelected="creatorSelectionHandler(creator.id)">
+                <DropdownItem t-foreach="this.state.creators" t-as="creator" t-key="creator.id"
+                              onSelected="this.creatorSelectionHandler(creator.id)">
                     <t t-out="creator.display_name"/>
                 </DropdownItem>
             </t>
         </Dropdown>
-        <span t-else="" t-out="creatorName"/>
+        <span t-else="" t-out="this.creatorName"/>
     `;
 
     setup() {
