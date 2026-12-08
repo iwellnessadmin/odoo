@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, xml } from "@odoo/owl";
+import { Component, useProps, useState, xml } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
@@ -10,7 +10,7 @@ import { standardFieldProps } from "@web/views/fields/standard_field_props";
 
 export class OrderCreatorField extends Component {
     static components = { Dropdown, DropdownItem };
-    static props = { ...standardFieldProps };
+    props = useProps(standardFieldProps);
     static template = xml`
         <Dropdown t-if="canChangeCreator" beforeOpen.bind="loadCreators" disabled="state.saving">
             <button type="button" t-att-id="props.id" class="btn btn-link dropdown-toggle p-0 text-start"
