@@ -51,9 +51,9 @@ class SaleOrder(models.Model):
     def _iw_is_dispatch_channel(self):
         self.ensure_one()
         config = self.env["ir.config_parameter"].sudo()
-        company = config.get_param("iw_posted_delivery.company_id")
-        channel = config.get_param("iw_posted_delivery.channel_id")
-        pilot = config.get_param("iw_posted_delivery.pilot_order_id")
+        company = config.get_str("iw_posted_delivery.company_id")
+        channel = config.get_str("iw_posted_delivery.channel_id")
+        pilot = config.get_str("iw_posted_delivery.pilot_order_id")
         return (
             bool(company and channel and self._fields.get("x_sales_channel_id"))
             and str(self.company_id.id) == company and str(self.x_sales_channel_id.id) == channel
@@ -378,7 +378,7 @@ class AccountMove(models.Model):
         self.ensure_one()
         config = self.env["ir.config_parameter"].sudo()
         method = order["x_planned_payment_method"] if "x_planned_payment_method" in order._fields else False
-        if method and method == config.get_param("iw_posted_delivery.cod_key"):
+        if method and method == config.get_str("iw_posted_delivery.cod_key"):
             return True
         approved = order.partner_id.with_company(order.company_id).property_payment_term_id
         if (
