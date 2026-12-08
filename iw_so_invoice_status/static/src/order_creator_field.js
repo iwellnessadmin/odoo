@@ -51,6 +51,14 @@ class OrderCreatorSaleArchParser extends saleOrderFormView.ArchParser {
                 "readonly", "locked or (state not in ['draft', 'sent'] and not iw_can_amend_delivery_method)"
             );
         }
+        if (xmlDoc.querySelector("field[name='iw_can_amend_confirmed_pricelist']")) {
+            for (const pricelist of xmlDoc.querySelectorAll("field[name='pricelist_id'][readonly]")) {
+                const original = pricelist.getAttribute("readonly");
+                pricelist.setAttribute(
+                    "readonly", `(${original}) and not iw_can_amend_confirmed_pricelist`
+                );
+            }
+        }
         return super.parse(xmlDoc, ...args);
     }
 }
