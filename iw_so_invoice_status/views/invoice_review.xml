@@ -45,7 +45,7 @@
             <xpath expr="//div[@name='in_and_refresh_button_div']" position="attributes">
                 <attribute name="invisible" add="iw_review_ready" separator=" or "/>
             </xpath>
-            <xpath expr="//field[@name='narration' and @placeholder='Terms and Conditions']" position="before">
+            <xpath expr="//group[hasclass('oe_invoice_lines_tab')]//field[@name='narration']" position="before">
                 <field name="iw_review_delivery_notes" invisible="not iw_review_ready"/>
             </xpath>
         </field>
