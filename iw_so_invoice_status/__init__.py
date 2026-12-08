@@ -137,19 +137,32 @@ class SaleOrder(models.Model):
 
     iw_so_invoice_status = fields.Char(
         string="Status", compute="_compute_iw_so_invoice_status", compute_sudo=False,
+        search="_search_iw_so_invoice_status",
         readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
     )
+
+    def _iw_dashboard_orders(self, domain):
+        if self.env.su or not self.env.user.has_group("sales_team.group_sale_salesman"):
+            raise AccessError("Sales order status is unavailable.")
+        company_id = self.env.company.id
+        return self.with_context({}, allowed_company_ids=[company_id]).search([
+            ("company_id", "=", company_id), ("state", "=", "sale"),
+        ] + domain, order="id")
+
+    def _search_iw_so_invoice_status(self, operator, value):
+        if operator != "in" or not isinstance(value, (list, tuple)):
+            return NotImplemented
+        if not value or any(label not in STATUS_LABELS for label in value):
+            return [("id", "in", [])]
+        orders = self._iw_dashboard_orders([])
+        return [("id", "in", orders.filtered(
+            lambda order: order.iw_so_invoice_status in value
+        ).ids)]
 
     @api.model
     def iw_get_invoice_status_counts(self, domain):
         """Count the complete current filtered SO set under ordinary caller access."""
-        if self.env.su or not self.env.user.has_group("sales_team.group_sale_salesman"):
-            raise AccessError("Sales order counts are unavailable.")
-        domain = _validate_dashboard_domain(domain)
-        company_id = self.env.company.id
-        orders = self.with_context({}, allowed_company_ids=[company_id]).search([
-            ("company_id", "=", company_id), ("state", "=", "sale"),
-        ] + domain, order="id")
+        orders = self._iw_dashboard_orders(_validate_dashboard_domain(domain))
         counts = dict.fromkeys(STATUS_LABELS, 0)
         for order in orders:
             status = order.iw_so_invoice_status
@@ -198,7 +211,7 @@ class SaleOrder(models.Model):
             raise AccessError("Sales order invoice status is read-only.")
         return super().write(vals)
 
-INVOICE_COUNT_KEYS = ("draft", "posted", "partial", "paid", "total")
+INVOICE_COUNT_KEYS = ("draft", "posted", "not_paid", "partial", "paid", "total")
 INVOICE_FILTER_FIELDS = frozenset({
     "id", "name", "state", "payment_state", "move_type", "company_id", "partner_id",
     "commercial_partner_id", "invoice_date", "invoice_date_due", "date", "create_date",
@@ -241,6 +254,8 @@ def _invoice_group_counts(groups):
         elif state == "posted":
             key = payment_state if payment_state in ("partial", "paid") else "posted"
             counts[key] += count
+            if payment_state == "not_paid":
+                counts["not_paid"] += count
     return counts
 
 
@@ -249,7 +264,7 @@ class AccountMove(models.Model):
 
     @api.model
     def iw_get_sales_invoice_counts(self, domain):
-        """Five SD03 counts for the complete ordinary caller-visible invoice scope."""
+        """Count invoices in the complete ordinary caller-visible scope."""
         if self.env.su or not self.env.user.has_group("sales_team.group_sale_salesman"):
             raise AccessError("Sales invoice counts are unavailable.")
         domain = _validate_invoice_count_domain(domain)
