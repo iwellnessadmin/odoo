@@ -3,6 +3,8 @@ from odoo.exceptions import AccessError, MissingError, ValidationError
 from odoo.tools.sql import column_exists
 
 STATUS_FIELD = "iw_so_invoice_status"
+CREATOR_FIELD = "iw_order_creator_id"
+CREATOR_MANAGER_GROUP = "sales_team.group_sale_manager"
 UNKNOWN = "—"
 STATUS_LABELS = ("Sales Order", "Draft Invoice", "Posted Invoice")
 DASHBOARD_FILTER_FIELDS = frozenset({
@@ -186,12 +188,45 @@ class SaleOrder(models.Model):
         if ("default_" + STATUS_FIELD in self.env.context
                 or any(STATUS_FIELD in vals for vals in vals_list)):
             raise AccessError("Sales order invoice status is read-only.")
-        return super().create(vals_list)
+        creator_id = self.env.uid
+        if (self.env.context.get("default_" + CREATOR_FIELD, creator_id) != creator_id
+                or any(vals.get(CREATOR_FIELD, creator_id) != creator_id for vals in vals_list)):
+            raise AccessError("The order creator defaults to the signed-in user. Save the order before correcting it.")
+        return super().create([dict(vals, iw_order_creator_id=creator_id) for vals in vals_list])
 
     def write(self, vals):
         if STATUS_FIELD in vals:
             raise AccessError("Sales order invoice status is read-only.")
-        return super().write(vals)
+        if CREATOR_FIELD not in vals or not self:
+            return super().write(vals)
+
+        self.check_access("write")
+        creator_id = vals[CREATOR_FIELD]
+        changed_orders = self.filtered(lambda order: order.iw_order_creator_id.id != creator_id)
+        if not changed_orders:
+            # Keep an unchanged value from overwriting another transaction's correction.
+            remaining_vals = dict(vals)
+            del remaining_vals[CREATOR_FIELD]
+            return super().write(remaining_vals)
+
+        if self.env.su or not self.env.user.has_group(CREATOR_MANAGER_GROUP):
+            raise AccessError("Only a Sales Administrator may correct the order creator.")
+
+        if type(creator_id) is not int or creator_id <= 0:
+            raise ValidationError("Select an active internal Order Creator from the order company.")
+        creator = self.env["res.users"].browse(creator_id).exists()
+        allowed_company_ids = set(self.env.companies.ids)
+        order_company_ids = set(changed_orders.company_id.ids)
+        if "company_id" in vals:
+            order_company_ids.add(vals["company_id"])
+        if not order_company_ids <= allowed_company_ids:
+            raise AccessError("You may only correct the order creator within your allowed companies.")
+        if (not creator or not creator.active or creator.share
+                or not order_company_ids <= set(creator.company_ids.ids)):
+            raise ValidationError("Select an active internal Order Creator from the order company.")
+
+        tracked_orders = self.with_context(mail_notrack=False, tracking_disable=False)
+        return super(SaleOrder, tracked_orders).write(vals)
 
 INVOICE_COUNT_KEYS = ("draft", "posted", "partial", "paid", "total")
 INVOICE_FILTER_FIELDS = frozenset({
