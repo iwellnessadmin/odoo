@@ -23,10 +23,7 @@ const CARDS = [
 const TILE_DOMAINS = new Map([
     ["total", []],
     ["draft", [["state", "=", "draft"]]],
-    ["posted", [
-        ["state", "=", "posted"],
-        ["payment_state", "not in", ["partial", ...RECEIVED_PAYMENT_STATES]],
-    ]],
+    ["posted", [["state", "=", "posted"]]],
     ["not_paid", [["state", "=", "posted"], ["payment_state", "=", "not_paid"]]],
     ["partial", [["state", "=", "posted"], ["payment_state", "=", "partial"]]],
     ["paid", [["state", "=", "posted"], ["payment_state", "in", RECEIVED_PAYMENT_STATES]]],
