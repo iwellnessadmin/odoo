@@ -112,7 +112,6 @@
         <field name="model">account.move</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">iw_so_invoice_status.report_iw_invoice_review</field>
-        <field name="report_file">iw_so_invoice_status.report_iw_invoice_review</field>
         <field name="print_report_name">('Draft Invoice - %s' % (object.invoice_origin or object.id)) if object.state == 'draft' else ('Invoice - %s' % object.name)</field>
     </record>
 
