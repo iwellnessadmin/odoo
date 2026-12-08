@@ -1,6 +1,6 @@
 {
     "name": "iWellness Sales Order Invoice Status",
-    "version": "20.0.1.4.2",
+    "version": "20.0.1.4.3",
     "depends": ["sale"],
     "license": "LGPL-3",
     "installable": True,
@@ -16,6 +16,7 @@
             "iw_so_invoice_status/static/src/status_dashboard.xml",
             "iw_so_invoice_status/static/src/invoice_dashboard.js",
             "iw_so_invoice_status/static/src/invoice_dashboard.xml",
+            "iw_so_invoice_status/static/src/order_creator_field.js",
         ],
     },
 }
