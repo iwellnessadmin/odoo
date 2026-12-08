@@ -18,7 +18,8 @@ _INVOICE_FIELDS = {
     "invoice_payment_term_id", "invoice_line_ids", "line_ids", "invoice_origin",
     "company_id", "journal_id", "ref", "narration", "preferred_payment_method_line_id",
     "x_sales_channel_id", "x_iw_delivery_address_id", "delivery_date", "invoice_date",
-    "invoice_date_due", "payment_reference", "invoice_user_id", "team_id",
+    "invoice_date_due", "payment_reference", "invoice_user_id", "team_id", "move_type",
+    "date", "auto_post",
 }
 _SALE_LINE_FIELDS = {
     "order_id", "product_id", "product_uom_id", "name", "sequence", "product_uom_qty",
@@ -391,10 +392,15 @@ class AccountMove(models.Model):
         received = 0.0
         for _partial, amount, counterpart in partials:
             payment = counterpart.move_id.origin_payment_id
-            if (
+            if not (
                 payment and payment.payment_type == "inbound" and payment.company_id == self.company_id
-                and counterpart.move_id.state == "posted" and payment.state in ("in_process", "paid")
+                and payment.commercial_partner_id == self.commercial_partner_id
+                and counterpart.move_id.state == "posted"
+                and payment.state in ("in_process", "paid", "reconciled")
             ):
+                continue
+            liquidity, receivable, write_off = payment._seek_for_lines()
+            if liquidity and counterpart in receivable and not write_off:
                 received += amount
         return self.currency_id.compare_amounts(received, self.amount_total) >= 0
 
