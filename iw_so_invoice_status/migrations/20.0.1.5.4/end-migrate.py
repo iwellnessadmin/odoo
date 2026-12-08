@@ -3,6 +3,7 @@ from odoo import SUPERUSER_ID, api
 
 
 def migrate(cr, version):
+    # The dedicated list also uses Studio fields, which are loaded after module updates.
     env = api.Environment(cr, SUPERUSER_ID, {})
     view = env["ir.ui.view"].browse(3197).exists()
     if not view or view.model != "account.move" or view.type != "list":
