@@ -54,6 +54,9 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
         line = invoice.invoice_line_ids
         self.assertEqual(invoice.state, "draft")
         self.assertFalse(order.picking_ids)
+        self.assertEqual(invoice.iw_invoice_delivery_count, 0)
+        with self.assertRaisesRegex(UserError, "No delivery orders are available"):
+            invoice.action_iw_view_invoice_deliveries()
 
         order.write({"order_line": [Command.update(order.order_line.id, {
             "product_uom_qty": 3,
@@ -72,6 +75,10 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
         self.assertTrue(order.locked)
         self.assertEqual(order.picking_ids.state, "assigned")
         self.assertEqual(order.picking_ids.move_ids.product_uom_qty, 3)
+        self.assertEqual(invoice.iw_invoice_delivery_count, 1)
+        delivery_action = invoice.action_iw_view_invoice_deliveries()
+        self.assertEqual(delivery_action["res_model"], "stock.picking")
+        self.assertEqual(delivery_action["res_id"], order.picking_ids.id)
         with self.assertRaisesRegex(UserError, "Dispatch is on hold"):
             order.picking_ids.button_validate()
         with self.assertRaisesRegex(UserError, "Dispatch is on hold"):
