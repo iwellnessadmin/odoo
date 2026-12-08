@@ -1,6 +1,6 @@
 {
     "name": "iWellness Sales Order Invoice Status",
-    "version": "20.0.1.4.9",
+    "version": "20.0.1.5.0",
     "depends": ["sale", "sale_stock"],
     "license": "LGPL-3",
     "installable": True,
@@ -9,6 +9,7 @@
         "security/attribution_groups.xml",
         "security/ir.access.csv",
         "views/attribution_views.xml",
+        "views/posted_delivery_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

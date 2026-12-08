@@ -44,8 +44,11 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//form/sheet" position="inside">
+                <field name="iw_managed_order_invoice" invisible="1"/>
+            </xpath>
             <xpath expr="//form/header" position="inside">
-                <button name="action_iw_change_creator" type="object" string="Change Order Creator" groups="base.group_user" invisible="not id or move_type != 'out_invoice' or state != 'draft'"/>
+                <button name="action_iw_change_creator" type="object" string="Change Order Creator" groups="base.group_user" invisible="not id or move_type != 'out_invoice' or state != 'draft' or iw_managed_order_invoice"/>
             </xpath>
         </field>
     </record>
