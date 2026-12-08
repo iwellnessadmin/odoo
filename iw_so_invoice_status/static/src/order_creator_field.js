@@ -43,6 +43,18 @@ class OrderCreatorSaleModel extends saleOrderFormView.Model {
     static Record = OrderCreatorSaleRecord;
 }
 
+class OrderCreatorSaleArchParser extends saleOrderFormView.ArchParser {
+    parse(xmlDoc, ...args) {
+        const method = xmlDoc.querySelector("field[name='x_delivery_method']");
+        if (method && xmlDoc.querySelector("field[name='iw_can_amend_delivery_method']")) {
+            method.setAttribute(
+                "readonly", "locked or (state not in ['draft', 'sent'] and not iw_can_amend_delivery_method)"
+            );
+        }
+        return super.parse(xmlDoc, ...args);
+    }
+}
+
 class OrderCreatorSaleController extends saleOrderFormView.Controller {
     setup() {
         super.setup();
@@ -145,6 +157,7 @@ class OrderCreatorSaleController extends saleOrderFormView.Controller {
 
 registry.category("views").add("iw_sale_order_form", {
     ...saleOrderFormView,
+    ArchParser: OrderCreatorSaleArchParser,
     Controller: OrderCreatorSaleController,
     Model: OrderCreatorSaleModel,
 });
