@@ -21,8 +21,8 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//form/header" position="inside">
-                <button name="action_iw_change_creator" type="object" string="Change Order Creator" groups="base.group_user" invisible="not id"/>
+            <xpath expr="//form/sheet" position="inside">
+                <field name="iw_can_change_order_creator" invisible="1"/>
             </xpath>
         </field>
     </record>
