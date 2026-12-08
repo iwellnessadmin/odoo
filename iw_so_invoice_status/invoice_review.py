@@ -43,6 +43,48 @@ class AccountMove(models.Model):
     iw_review_order_creator = fields.Char(string="Order Creator", compute="_compute_iw_review_fields")
     iw_review_sales_channel = fields.Char(string="Sales Channel", compute="_compute_iw_review_fields")
     iw_review_delivery_notes = fields.Text(string="Delivery Notes", compute="_compute_iw_review_fields")
+    iw_invoice_delivery_count = fields.Integer(compute="_compute_iw_invoice_delivery_count")
+
+    @api.depends_context("uid", "company")
+    @api.depends(
+        "move_type", "state", "company_id",
+        "invoice_line_ids.sale_line_ids.order_id.picking_ids.location_dest_id.usage",
+    )
+    def _compute_iw_invoice_delivery_count(self):
+        for move in self:
+            move.iw_invoice_delivery_count = len(move._iw_invoice_delivery_pickings())
+
+    def _iw_invoice_delivery_pickings(self):
+        self.ensure_one()
+        pickings = self.env["stock.picking"]
+        if (
+            not self.env.user.has_group("sales_team.group_sale_salesman")
+            or not self.has_access("read") or not pickings.has_access("read")
+            or self.move_type != "out_invoice" or self.state != "posted"
+            or self.company_id != self.env.company
+        ):
+            return pickings
+
+        source_orders, complete = self._iw_source_orders()
+        if not complete:
+            return pickings
+        orders = source_orders.with_env(self.env).filtered(lambda order: order.has_access("read"))
+        if not orders:
+            return pickings
+        return pickings.search([
+            ("sale_id", "in", orders.ids),
+            ("company_id", "=", self.company_id.id),
+            ("location_dest_id.usage", "=", "customer"),
+        ])
+
+    def action_iw_view_invoice_deliveries(self):
+        pickings = self._iw_invoice_delivery_pickings()
+        if not pickings:
+            raise UserError(self.env._("No delivery orders are available for this invoice."))
+        action = pickings[0].sale_id._get_action_view_picking(pickings)
+        action["name"] = self.env._("Delivery Orders")
+        action["context"].update(create=False, edit=False, delete=False)
+        return action
 
     @api.depends_context("uid", "company", "lang")
     @api.depends(
