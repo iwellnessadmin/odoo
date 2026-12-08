@@ -83,7 +83,9 @@ class TestOrderAttribution(AccountTestInvoicingCommon):
             order.with_user(self.owner).write({"client_order_ref": "No general write access"})
         self.env.cr.precommit.run()
         previous_messages = order.sudo().message_ids
-        self._handoff(order, self.owner, self.owner)
+        owner_order = order.with_user(self.owner)
+        self.assertTrue(owner_order.iw_can_change_order_creator)
+        owner_order.action_iw_set_order_creator(self.owner.id)
         self.assertEqual(order.iw_order_creator_id, self.owner)
         self.assertEqual(order.user_id, self.creator)
         self.assertEqual(order.create_uid, self.administrator)
@@ -106,6 +108,9 @@ class TestOrderAttribution(AccountTestInvoicingCommon):
         self.assertEqual(order.create_uid, original_creator)
 
         first.action_post()
+        self.assertFalse(order.with_user(self.owner).iw_can_change_order_creator)
+        with self.assertRaises(UserError):
+            order.with_user(self.owner).action_iw_set_order_creator(self.creator.id)
         with self.assertRaises(UserError):
             self._handoff(second, self.owner, self.creator)
         second.action_post()
