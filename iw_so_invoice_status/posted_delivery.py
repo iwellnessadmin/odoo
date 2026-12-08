@@ -1,4 +1,5 @@
 from odoo import api, Command, fields, models
+from odoo.addons.sale.models.sale_order import SaleOrder as NativeSaleOrder
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import float_compare
 
@@ -47,17 +48,31 @@ class SaleOrder(models.Model):
     _inherit = "sale.order"
 
     iw_posted_delivery_order = fields.Boolean(readonly=True, copy=False, index=True)
+    iw_can_amend_confirmed_pricelist = fields.Boolean(compute="_compute_iw_can_amend_confirmed_pricelist")
+
+    @api.depends("iw_posted_delivery_order", "locked", "state", "invoice_ids.state", "iw_attribution_revision")
+    @api.depends_context("uid", "company")
+    def _compute_iw_can_amend_confirmed_pricelist(self):
+        for order in self:
+            order.iw_can_amend_confirmed_pricelist = bool(
+                order.iw_posted_delivery_order and order.state == "sale" and not order.locked
+                and order.has_access("write")
+                and not order._iw_invoices_for_lock().filtered(
+                    lambda move: move.state == "posted" or move._iw_attribution_snapshot().lock_active
+                )
+            )
 
     def _iw_is_dispatch_channel(self):
         self.ensure_one()
         config = self.env["ir.config_parameter"].sudo()
         company = config.get_str("iw_posted_delivery.company_id")
         channel = config.get_str("iw_posted_delivery.channel_id")
-        pilot = config.get_str("iw_posted_delivery.pilot_order_id")
+        pilot = config.get_str("iw_posted_delivery.pilot_order_id") or ""
+        pilot_ids = {order_id.strip() for order_id in pilot.split(",")}
         return (
             bool(company and channel and self._fields.get("x_sales_channel_id"))
             and str(self.company_id.id) == company and str(self.x_sales_channel_id.id) == channel
-            and (not pilot or str(self.id) == pilot)
+            and str(self.id) in pilot_ids
         )
 
     @api.model_create_multi
@@ -128,6 +143,8 @@ class SaleOrder(models.Model):
 
     def _iw_open_standard_draft(self):
         self.ensure_one()
+        if self.locked:
+            raise UserError(self.env._("This Sales Order is locked. Use the invoice amendment process."))
         invoices = self._iw_invoices_for_lock().filtered(lambda move: move.state != "cancel")
         if len(invoices) != 1 or invoices.state != "draft":
             if invoices:
@@ -158,12 +175,46 @@ class SaleOrder(models.Model):
             {line.id: line.sale_line_ids.id for line in draft.invoice_line_ids if len(line.sale_line_ids) == 1}
             for order, draft in drafts
         ]
-        # SO-side onchange can write order lines while this transaction is still building the draft.
-        result = super(SaleOrder, self.with_context(iw_order_flow=_ORDER_FLOW)).write(vals)
+        scoped = self.with_context(iw_order_flow=_ORDER_FLOW)
+        amend = scoped.browse()
+        if "pricelist_id" in vals:
+            amend = scoped.filtered(lambda order: order.iw_posted_delivery_order and order.state == "sale")
+        ordinary = scoped - amend
+        result = super(SaleOrder, ordinary).write(vals) if ordinary else True
+        if amend:
+            pricelist_id = vals["pricelist_id"]
+            changed = amend.filtered(lambda order: order.pricelist_id.id != pricelist_id)
+            if changed:
+                pricelist = self.env["product.pricelist"].browse(pricelist_id).exists()
+                if pricelist:
+                    pricelist.check_access("read")
+                if pricelist_id and (not pricelist or not pricelist.active):
+                    raise UserError(self.env._("Select an active pricelist for this Sales Order."))
+                # Only the pricelist field skips the native confirmed-order guard. ORM access,
+                # company validation, tracking and currency recomputation still run.
+                super(NativeSaleOrder, changed).write({"pricelist_id": pricelist_id})
+            remaining = {field: value for field, value in vals.items() if field != "pricelist_id"}
+            if remaining:
+                result = super(SaleOrder, amend).write(remaining) and result
+            for order in changed:
+                order._iw_reprice_unposted_order()
         for (order, draft), links in zip(drafts, original_links):
             if draft:
                 order._iw_sync_existing_draft(draft, links)
         return result
+
+    def _iw_reprice_unposted_order(self):
+        self.ensure_one()
+        self._recompute_prices()
+        # Odoo counts draft invoice lines in qty_invoiced. Refresh just those lines
+        # with the standard price helper after the order-level draft check has passed.
+        lines = self._get_update_prices_lines().filtered(
+            lambda line: line.qty_invoiced > 0 and line.product_id and line.product_uom_id
+            and not line.is_downpayment and not line._is_global_discount()
+            and not (line.product_id.reinvoice_policy == "cost" and line.is_expense)
+        )
+        for line in lines.with_context(sale_write_from_compute=True):
+            line._reset_price_unit()
 
     def _iw_sync_existing_draft(self, draft, original_links=None):
         self.ensure_one()
@@ -380,7 +431,7 @@ class AccountMove(models.Model):
         method = order["x_planned_payment_method"] if "x_planned_payment_method" in order._fields else False
         if method and method == config.get_str("iw_posted_delivery.cod_key"):
             return True
-        approved = order.partner_id.with_company(order.company_id).property_payment_term_id
+        approved = self.commercial_partner_id.with_company(order.company_id).property_payment_term_id
         if (
             approved and self.invoice_payment_term_id == approved
             and self.invoice_date_due and self.invoice_date and self.invoice_date_due > self.invoice_date
@@ -441,12 +492,14 @@ class AccountMoveLine(models.Model):
 class StockMove(models.Model):
     _inherit = "stock.move"
 
-    def _action_done(self, cancel_backorder=False):
+    def _iw_dispatch_orders(self):
         outbound = self.filtered(lambda move: move.location_dest_id.usage == "customer")
         tracked = outbound.sudo()
-        orders = (tracked.sale_line_id.order_id | tracked.picking_id.sale_id).filtered(_MANAGED_FIELD)
+        return (tracked.sale_line_id.order_id | tracked.picking_id.sale_id).filtered(_MANAGED_FIELD)
+
+    def _iw_check_dispatch_release(self, orders):
         orders._iw_lock_attribution()
-        for order in orders.sudo():
+        for order in orders:
             posted = order._iw_invoices_for_lock().filtered(
                 lambda move: move.state == "posted" and move.iw_managed_sale_order_id == order
             )
@@ -456,4 +509,22 @@ class StockMove(models.Model):
             has_period = "x_studio_delivery_period" not in order._fields or order["x_studio_delivery_period"]
             if not delivery_date or not has_period:
                 raise UserError(self.env._("Set the delivery date and period before dispatching this order."))
+
+    def _action_done(self, cancel_backorder=False):
+        self._iw_check_dispatch_release(self._iw_dispatch_orders())
         return super()._action_done(cancel_backorder=cancel_backorder)
+
+
+class StockPicking(models.Model):
+    _inherit = "stock.picking"
+
+    def button_validate(self):
+        pending = self.filtered(lambda picking: picking.state not in ("done", "cancel"))
+        moves = pending.sudo().move_ids.filtered(lambda move: move.state not in ("done", "cancel"))
+        governed = moves._iw_dispatch_orders()
+        if governed:
+            pending.check_access("write")
+            # Show the release hold before optional stock confirmation wizards. The
+            # stock move checks again at completion, including other entry points.
+            moves._iw_check_dispatch_release(governed)
+        return super().button_validate()
