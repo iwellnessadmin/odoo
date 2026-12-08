@@ -72,6 +72,23 @@ class SaleAttribution(models.Model):
     _inherit = "sale.order"
 
     iw_attribution_revision = fields.Integer(copy=False, default=0)
+    iw_can_change_order_creator = fields.Boolean(compute="_compute_iw_can_change_order_creator")
+
+    @api.depends(
+        CREATOR, "company_id", "user_id", "partner_id.commercial_partner_id.user_id",
+        "order_line.invoice_lines.move_id.state", "order_line.invoice_lines.move_id.posted_before",
+    )
+    @api.depends_context("uid", "company")
+    def _compute_iw_can_change_order_creator(self):
+        editable = (CreatorAccess.NATIVE_WRITE, CreatorAccess.CUSTOMER_OWNER_FIELD_ONLY)
+        for order in self:
+            order.iw_can_change_order_creator = bool(
+                order.id and order._iw_creator_verdict(order, order.sudo().iw_order_creator_id) in editable
+            )
+
+    def action_iw_set_order_creator(self, creator_id):
+        self.ensure_one()
+        self._iw_correct_creator(self, creator_id)
 
     def _iw_lock_attribution(self):
         if not self:
