@@ -1,6 +1,6 @@
 {
     "name": "iWellness Sales Order Invoice Status",
-    "version": "20.0.1.5.3",
+    "version": "20.0.1.5.4",
     "depends": ["sale", "sale_stock", "mail"],
     "license": "LGPL-3",
     "installable": True,
