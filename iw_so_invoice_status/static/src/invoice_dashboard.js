@@ -3,17 +3,20 @@ import { registry } from "@web/core/registry";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { ListRenderer } from "@web/views/list/list_renderer";
 import { listView } from "@web/views/list/list_view";
+import { SelectionField, selectionField } from "@web/views/fields/selection/selection_field";
 import { Domain } from "@web/core/domain";
 import { _t } from "@web/core/l10n/translation";
 import { DashboardSearchModel, DateRangeButtons, datetimeRange, hongKongToday } from "./status_dashboard";
 
 const CARD_FILTER = "iw_fw03_dashboard_card";
+const RECEIVED_PAYMENT_STATES = ["in_payment", "paid"];
+const RECEIVED_PAYMENT_LABEL = _t("In Payment / Paid");
 const CARDS = [
     {key: "draft", label: _t("Draft"), style: "background:#d7edf8;color:#235c80"},
     {key: "posted", label: _t("Posted"), style: "background:#fae7d6;color:#83501c"},
     {key: "not_paid", label: _t("Not Paid"), style: "background:#f8dfe1;color:#872d36"},
     {key: "partial", label: _t("Partially Paid"), style: "background:#fff1c1;color:#756016"},
-    {key: "paid", label: _t("Fully Paid"), style: "background:#dff1e1;color:#286638"},
+    {key: "paid", label: RECEIVED_PAYMENT_LABEL, style: "background:#dff1e1;color:#286638"},
     {key: "total", label: _t("Total"), style: "background:#e5ddf4;color:#563b81"},
 ];
 
@@ -22,12 +25,27 @@ const TILE_DOMAINS = new Map([
     ["draft", [["state", "=", "draft"]]],
     ["posted", [
         ["state", "=", "posted"],
-        ["payment_state", "not in", ["partial", "paid"]],
+        ["payment_state", "not in", ["partial", ...RECEIVED_PAYMENT_STATES]],
     ]],
     ["not_paid", [["state", "=", "posted"], ["payment_state", "=", "not_paid"]]],
     ["partial", [["state", "=", "posted"], ["payment_state", "=", "partial"]]],
-    ["paid", [["state", "=", "posted"], ["payment_state", "=", "paid"]]],
+    ["paid", [["state", "=", "posted"], ["payment_state", "in", RECEIVED_PAYMENT_STATES]]],
 ]);
+
+class SalesInvoicePaymentStatus extends SelectionField {
+    get string() {
+        if (RECEIVED_PAYMENT_STATES.includes(this.value)) {
+            return RECEIVED_PAYMENT_LABEL;
+        }
+        return super.string;
+    }
+}
+
+registry.category("fields").add("iw_sales_invoice_payment_status", {
+    ...selectionField,
+    component: SalesInvoicePaymentStatus,
+    supportedTypes: ["selection"],
+});
 
 function hasInvoiceDateFilter(node) {
     if (!Array.isArray(node)) {
