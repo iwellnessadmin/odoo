@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_invoice_sales_order_review" model="ir.ui.view">
+        <field name="name">account.move.form.iw.sales.order.review</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <field name="iw_review_ready" invisible="1"/>
+                <button name="action_iw_preview_invoice_review" type="object" string="Preview"
+                        groups="sales_team.group_sale_salesman" invisible="not iw_review_ready"/>
+                <button name="action_iw_print_invoice_review" type="object" string="Print / Download"
+                        groups="sales_team.group_sale_salesman" invisible="not iw_review_ready"/>
+                <button name="action_iw_prepare_draft_invoice_email" type="object" string="Email Draft"
+                        groups="sales_team.group_sale_salesman" invisible="not iw_review_ready or state != 'draft'"/>
+            </xpath>
+            <xpath expr="//group[@id='header_left_group']/field[@name='partner_shipping_id']" position="attributes">
+                <attribute name="invisible" add="iw_review_ready" separator=" or "/>
+            </xpath>
+            <xpath expr="//group[@id='header_left_group']/field[@name='partner_shipping_id']" position="after">
+                <field name="iw_review_shipping_address" invisible="not iw_review_ready"/>
+                <field name="iw_review_so_number" invisible="not iw_review_ready"/>
+                <field name="invoice_origin" string="SO Number" readonly="1"
+                       invisible="iw_review_ready or move_type != 'out_invoice' or not invoice_origin"/>
+            </xpath>
+            <xpath expr="//group[@id='header_right_group']/field[@name='delivery_date']" position="attributes">
+                <attribute name="invisible" add="iw_review_ready" separator=" or "/>
+            </xpath>
+            <xpath expr="//group[@id='header_right_group']/field[@name='delivery_date']" position="after">
+                <field name="iw_review_pricelist" invisible="not iw_review_ready"/>
+                <field name="iw_review_delivery_date" invisible="not iw_review_ready"/>
+                <field name="iw_review_delivery_period" invisible="not iw_review_ready"/>
+                <field name="iw_review_delivery_method" invisible="not iw_review_ready"/>
+                <field name="iw_review_payment_method" invisible="not iw_review_ready"/>
+                <field name="iw_review_customer_owner" invisible="not iw_review_ready"/>
+                <field name="iw_review_order_creator" invisible="not iw_review_ready"/>
+            </xpath>
+            <xpath expr="//group[@id='header_right_group']/label[@for='currency_id']" position="attributes">
+                <attribute name="invisible" add="iw_review_ready" separator=" or "/>
+            </xpath>
+            <xpath expr="//div[@name='journal_div']//field[@name='currency_id']" position="attributes">
+                <attribute name="invisible" add="iw_review_ready" separator=" or "/>
+            </xpath>
+            <xpath expr="//div[@name='in_and_refresh_button_div']" position="attributes">
+                <attribute name="invisible" add="iw_review_ready" separator=" or "/>
+            </xpath>
+            <xpath expr="//group[hasclass('oe_invoice_lines_tab')]//field[@name='narration']" position="before">
+                <field name="iw_review_delivery_notes" invisible="not iw_review_ready"/>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="report_invoice_document_sales_order_review" inherit_id="account.report_invoice_document">
+        <xpath expr="//t[@t-set='information_block']" position="before">
+            <t t-set="iw_review" t-value="o._iw_invoice_review_data()"/>
+        </xpath>
+        <xpath expr="//t[@t-set='information_block']" position="attributes">
+            <attribute name="t-if">not iw_review and o.partner_shipping_id and o.partner_shipping_id != o.partner_id</attribute>
+        </xpath>
+        <xpath expr="//div[@name='delivery_date']" position="attributes">
+            <attribute name="t-if">o.delivery_date and not iw_review</attribute>
+        </xpath>
+        <xpath expr="//div[@name='origin']/strong" position="replace">
+            <strong t-if="iw_review">SO Number</strong>
+            <strong t-else="">Source</strong>
+        </xpath>
+        <xpath expr="//div[@name='origin']" position="attributes">
+            <attribute name="t-if">iw_review or o.invoice_origin</attribute>
+        </xpath>
+        <xpath expr="//div[@name='origin']/div[@t-field='o.invoice_origin']" position="replace">
+            <div t-if="iw_review" t-out="iw_review['so_number']"/>
+            <div t-else="" t-field="o.invoice_origin"/>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="after">
+            <div t-if="iw_review" name="iw_sales_order_review" class="row mb-4">
+                <div class="col-6">
+                    <strong>Delivery Address</strong>
+                    <div style="white-space: pre-line" t-out="iw_review['shipping_address']"/>
+                    <div class="mt-2"><strong>Sales Channel</strong> <span t-out="iw_review['sales_channel']"/></div>
+                </div>
+                <div class="col-6">
+                    <div><strong>Pricelist</strong> <span t-out="iw_review['pricelist']"/></div>
+                    <div><strong>Delivery Date</strong> <span t-out="iw_review['delivery_date']"/></div>
+                    <div><strong>Delivery Period</strong> <span t-out="iw_review['delivery_period']"/></div>
+                    <div><strong>Delivery Method</strong> <span t-out="iw_review['delivery_method']"/></div>
+                    <div><strong>Payment Method</strong> <span t-out="iw_review['payment_method']"/></div>
+                    <div><strong>Customer Owner</strong> <span t-out="iw_review['customer_owner']"/></div>
+                    <div><strong>Order Creator</strong> <span t-out="iw_review['order_creator']"/></div>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//div[@id='right-elements']" position="before">
+            <div t-if="iw_review" name="iw_invoice_delivery_notes" class="float-start pe-3" style="width: 45%">
+                <strong>Delivery Notes</strong>
+                <div style="white-space: pre-line; word-wrap: break-word" t-out="iw_review['delivery_notes']"/>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="report_iw_invoice_review">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.partner_id.lang or o.env.lang"/>
+                <t t-call="account.report_invoice_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_iw_invoice_review_pdf" model="ir.actions.report">
+        <field name="name">Sales Invoice PDF</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">iw_so_invoice_status.report_iw_invoice_review</field>
+        <field name="print_report_name">('Draft Invoice - %s' % (object.invoice_origin or object.id)) if object.state == 'draft' else ('Invoice - %s' % object.name)</field>
+    </record>
+
+    <record id="mail_template_iw_draft_invoice" model="mail.template">
+        <field name="name">Sales: Draft Invoice for Review</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="subject">Draft Invoice – {{ object.invoice_origin or object.display_name }}</field>
+        <field name="partner_to">{{ object.partner_id.id or '' }}</field>
+        <field name="lang">{{ object.partner_id.lang or user.lang }}</field>
+        <field name="report_template_ids" eval="[Command.link(ref('action_iw_invoice_review_pdf'))]"/>
+        <field name="body_html" type="html">
+            <div>
+                <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+                <p>Please review the attached draft invoice and let us know if any details need changing. We will issue the final invoice after your confirmation.</p>
+            </div>
+        </field>
+    </record>
+</odoo>
