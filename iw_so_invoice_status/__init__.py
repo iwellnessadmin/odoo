@@ -468,3 +468,4 @@ class InvoiceCustomerOwner(models.Model):
 
 
 from . import attribution
+from . import delivery_amendment
