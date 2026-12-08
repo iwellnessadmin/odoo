@@ -15,6 +15,13 @@
                 <button name="action_iw_prepare_draft_invoice_email" type="object" string="Email Draft"
                         groups="sales_team.group_sale_salesman" invisible="not iw_review_ready or state != 'draft'"/>
             </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_iw_view_invoice_deliveries" type="object" class="oe_stat_button"
+                        icon="local_shipping" groups="sales_team.group_sale_salesman"
+                        invisible="iw_invoice_delivery_count == 0">
+                    <field name="iw_invoice_delivery_count" widget="statinfo" string="Delivery"/>
+                </button>
+            </xpath>
             <xpath expr="//group[@id='header_left_group']/field[@name='partner_shipping_id']" position="attributes">
                 <attribute name="invisible" add="iw_review_ready" separator=" or "/>
             </xpath>
