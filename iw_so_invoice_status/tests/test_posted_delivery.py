@@ -4,6 +4,7 @@ from odoo import Command
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import UserError
 from odoo.tests import tagged
+from odoo.tests.common import new_test_user
 
 
 @tagged("post_install", "-at_install", "iw_posted_delivery")
@@ -12,6 +13,11 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
     def setUpClass(cls):
         super().setUpClass()
         cls.company = cls.company_data["company"]
+        cls.operator = new_test_user(
+            cls.env, login="iw_posted_delivery_operator",
+            groups="sales_team.group_sale_manager,account.group_account_manager,stock.group_stock_manager",
+            company_id=cls.company.id, company_ids=[Command.set(cls.company.ids)],
+        )
         cls.warehouse = cls.env["stock.warehouse"].search([("company_id", "=", cls.company.id)], limit=1)
         cls.product = cls.env["product.product"].create({
             "name": "Invoice-controlled delivery test product",
@@ -23,7 +29,7 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
         })
 
     def _new_order(self):
-        return self.env["sale.order"].with_company(self.company).create({
+        return self.env["sale.order"].with_user(self.operator).with_company(self.company).create({
             "partner_id": self.partner_a.id,
             "warehouse_id": self.warehouse.id,
             "order_line": [Command.create({
@@ -40,7 +46,7 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
         self.assertFalse(order.picking_ids)
 
     def test_save_updates_same_draft_then_post_creates_delivery(self):
-        self.env["stock.quant"]._update_available_quantity(self.product, self.warehouse.lot_stock_id, 4)
+        self.env["stock.quant"].sudo()._update_available_quantity(self.product, self.warehouse.lot_stock_id, 4)
         order = self._new_order()
         self._confirm_managed(order)
         invoice = order._create_invoices()
