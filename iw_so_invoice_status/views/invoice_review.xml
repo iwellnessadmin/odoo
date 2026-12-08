@@ -9,7 +9,7 @@
             <xpath expr="//form/header" position="inside">
                 <field name="iw_review_ready" invisible="1"/>
                 <button name="action_iw_preview_invoice_review" type="object" string="Preview"
-                        groups="sales_team.group_sale_salesman" invisible="not iw_review_ready"/>
+                        groups="sales_team.group_sale_salesman" invisible="not iw_review_ready or state != 'draft'"/>
                 <button name="action_iw_print_invoice_review" type="object" string="Print / Download"
                         groups="sales_team.group_sale_salesman" invisible="not iw_review_ready"/>
                 <button name="action_iw_prepare_draft_invoice_email" type="object" string="Email Draft"
