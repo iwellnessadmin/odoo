@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -32,6 +32,7 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
         return self.env["sale.order"].with_user(self.operator).with_company(self.company).create({
             "partner_id": self.partner_a.id,
             "warehouse_id": self.warehouse.id,
+            "commitment_date": fields.Datetime.now(),
             "order_line": [Command.create({
                 "product_id": self.product.id,
                 "product_uom_qty": 1,
@@ -72,7 +73,66 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
         self.assertEqual(order.picking_ids.state, "assigned")
         self.assertEqual(order.picking_ids.move_ids.product_uom_qty, 3)
         with self.assertRaisesRegex(UserError, "Dispatch is on hold"):
+            order.picking_ids.button_validate()
+        with self.assertRaisesRegex(UserError, "Dispatch is on hold"):
             order.picking_ids.move_ids._action_done()
+
+    def test_pricelist_change_reprices_same_draft_and_locks_after_post(self):
+        self.env["stock.quant"].sudo()._update_available_quantity(self.product, self.warehouse.lot_stock_id, 2)
+        order = self._new_order()
+        self._confirm_managed(order)
+        invoice = order._create_invoices()
+        price_list = self.env["product.pricelist"].sudo().create({
+            "name": "Invoice-controlled repricing",
+            "company_id": self.company.id,
+            "currency_id": self.company.currency_id.id,
+            "item_ids": [Command.create({"compute_price": "fixed", "fixed_price": 125})],
+        })
+        self.assertTrue(order.iw_can_amend_confirmed_pricelist)
+        order.write({"pricelist_id": price_list.id})
+        self.assertEqual(order.pricelist_id, price_list)
+        self.assertEqual(order.order_line.price_unit, 125)
+        self.assertEqual(order._create_invoices(), invoice)
+        self.assertEqual(invoice.invoice_line_ids.price_unit, 125)
+        invoice.action_post()
+        self.assertFalse(order.iw_can_amend_confirmed_pricelist)
+        with self.assertRaises(UserError):
+            order.write({"pricelist_id": False})
+
+    def test_registered_payment_releases_money_gate(self):
+        self.env["stock.quant"].sudo()._update_available_quantity(self.product, self.warehouse.lot_stock_id, 2)
+        order = self._new_order()
+        self._confirm_managed(order)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        self.assertFalse(invoice.sudo()._iw_dispatch_is_paid_or_approved(order))
+
+        wizard = self.env["account.payment.register"].with_user(self.operator).with_company(self.company)
+        wizard.with_context(active_model="account.move", active_ids=invoice.ids).create({
+            "journal_id": self.company_data["default_journal_bank"].id,
+            "payment_method_line_id": self.inbound_payment_method_line.id,
+        }).action_create_payments()
+        self.assertIn(invoice.payment_state, ("in_payment", "paid"))
+        self.assertTrue(invoice.sudo()._iw_dispatch_is_paid_or_approved(order))
+        order.picking_ids.button_validate()
+        self.assertEqual(order.picking_ids.state, "done")
+
+    def test_only_customer_approved_credit_releases_unpaid_invoice(self):
+        self.env["stock.quant"].sudo()._update_available_quantity(self.product, self.warehouse.lot_stock_id, 2)
+        order = self._new_order()
+        term = self.env["account.payment.term"].sudo().create({
+            "name": "Invoice-controlled 30 days",
+            "company_id": self.company.id,
+            "line_ids": [Command.create({"value": "percent", "value_amount": 100, "nb_days": 30})],
+        })
+        order.write({"payment_term_id": term.id})
+        self._confirm_managed(order)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        self.assertEqual(invoice.payment_state, "not_paid")
+        self.assertFalse(invoice.sudo()._iw_dispatch_is_paid_or_approved(order))
+        order.partner_id.commercial_partner_id.sudo().with_company(self.company).property_payment_term_id = term
+        self.assertTrue(invoice.sudo()._iw_dispatch_is_paid_or_approved(order))
 
     def test_shortage_leaves_invoice_draft_without_transfer(self):
         order = self._new_order()
