@@ -71,7 +71,7 @@ class AccountMove(models.Model):
             "so_number": order.name,
             "shipping_address": "\n".join(filter(None, [
                 shipping.name,
-                shipping._display_address(without_company=True).strip() if shipping else "",
+                shipping._display_address(without_name=True) if shipping else "",
             ])),
             "pricelist": order.pricelist_id.display_name or "",
             "delivery_date": delivery_date.strftime("%d-%m-%Y") if delivery_date else "",
