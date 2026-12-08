@@ -252,7 +252,12 @@ def _invoice_group_counts(groups):
         if state == "draft":
             counts["draft"] += count
         elif state == "posted":
-            key = payment_state if payment_state in ("partial", "paid") else "posted"
+            if payment_state in ("in_payment", "paid"):
+                key = "paid"
+            elif payment_state == "partial":
+                key = "partial"
+            else:
+                key = "posted"
             counts[key] += count
             if payment_state == "not_paid":
                 counts["not_paid"] += count
