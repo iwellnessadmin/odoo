@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useProps, useState, xml } from "@odoo/owl";
+import { Component, proxy, useProps, xml } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
@@ -15,22 +15,22 @@ export class OrderCreatorField extends Component {
         <Dropdown t-if="canChangeCreator" beforeOpen.bind="loadCreators" disabled="state.saving">
             <button type="button" t-att-id="props.id" class="btn btn-link dropdown-toggle p-0 text-start"
                     t-att-disabled="state.saving">
-                <t t-esc="creatorName"/>
+                <t t-out="creatorName"/>
             </button>
             <t t-set-slot="content">
                 <DropdownItem t-foreach="state.creators" t-as="creator" t-key="creator.id"
-                              onSelected="() => this.changeCreator(creator.id)">
-                    <t t-esc="creator.display_name"/>
+                              onSelected="creatorSelectionHandler(creator.id)">
+                    <t t-out="creator.display_name"/>
                 </DropdownItem>
             </t>
         </Dropdown>
-        <span t-else="" t-esc="creatorName"/>
+        <span t-else="" t-out="creatorName"/>
     `;
 
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
-        this.state = useState({ creators: [], saving: false });
+        this.state = proxy({ creators: [], saving: false });
     }
 
     get creator() {
@@ -57,6 +57,10 @@ export class OrderCreatorField extends Component {
             ["display_name"],
             { order: "name, id", context: record.context }
         );
+    }
+
+    creatorSelectionHandler(creatorId) {
+        return () => this.changeCreator(creatorId);
     }
 
     async changeCreator(creatorId) {
