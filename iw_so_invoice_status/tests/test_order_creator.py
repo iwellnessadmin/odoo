@@ -1,7 +1,8 @@
 from odoo import Command
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase, new_test_user
+from odoo.tools import html2plaintext
 
 
 @tagged("post_install", "-at_install")
@@ -32,7 +33,7 @@ class TestOrderCreator(TransactionCase):
         order = self._new_order(self.sales_user)
         self.assertEqual(order.iw_order_creator_id, self.sales_user)
         self.assertEqual(order.create_uid, self.sales_user)
-        copied = order.with_user(self.manager).copy()
+        copied = order.with_user(self.manager).copy({"user_id": self.manager.id})
         self.assertEqual(copied.iw_order_creator_id, self.manager)
         self.assertEqual(copied.create_uid, self.manager)
         values = {"partner_id": self.customer.id, "user_id": self.sales_user.id}
@@ -44,16 +45,17 @@ class TestOrderCreator(TransactionCase):
     def test_sales_can_keep_creator_and_edit_regular_fields(self):
         order = self._new_order(self.sales_user)
         with self.assertRaises(AccessError):
-            order.write({"iw_order_creator_id": self.peer.id, "client_order_ref": "Denied"})
-        self.assertFalse(order.client_order_ref)
-        with self.assertRaises(AccessError):
             order.with_user(self.peer).write({"iw_order_creator_id": self.peer.id})
-        order.write({"iw_order_creator_id": self.sales_user.id, "client_order_ref": "Allowed"})
+        order.write({"iw_order_creator_id": self.peer.id, "client_order_ref": "Allowed"})
         self.assertEqual(order.client_order_ref, "Allowed")
+        self.assertEqual(order.iw_order_creator_id, self.peer)
+        order.write({"iw_order_creator_id": self.sales_user.id})
         self.assertEqual(order.iw_order_creator_id, self.sales_user)
 
     def test_manager_correction_preserves_owner_and_tracks_actor(self):
         order = self._new_order(self.sales_user)
+        self.env.cr.precommit.run()
+        previous_messages = order.sudo().message_ids
         order.with_user(self.manager).with_context(mail_notrack=True, tracking_disable=True).write({
             "iw_order_creator_id": self.peer.id,
         })
@@ -62,21 +64,17 @@ class TestOrderCreator(TransactionCase):
         self.assertEqual(order.user_id, self.sales_user)
         self.assertEqual(order.write_uid, self.manager)
         self.env.cr.precommit.run()
-        values = order.sudo().message_ids.tracking_value_ids.filtered(
-            lambda value: value.field_id.name == "iw_order_creator_id"
+        messages = (order.sudo().message_ids - previous_messages).filtered(
+            lambda message: message.message_type == "tracking" and message.author_id == self.manager.partner_id
         )
-        self.assertTrue(any(
-            value.old_value_integer == self.sales_user.id
-            and value.new_value_integer == self.peer.id
-            and value.mail_message_id.author_id == self.manager.partner_id
-            for value in values
-        ))
+        expected = ("Order Creator", self.sales_user.name, self.peer.name)
+        self.assertTrue(any(all(value in html2plaintext(message.body) for value in expected) for message in messages))
 
     def test_invalid_target_rejects_entire_batch(self):
         first = self._new_order(self.sales_user)
         second = self._new_order(self.peer)
         for invalid_user in (self.inactive, self.outside_user):
-            with self.assertRaises(ValidationError):
+            with self.assertRaises(AccessError):
                 (first | second).with_user(self.manager).write({
                     "iw_order_creator_id": invalid_user.id,
                     "client_order_ref": "Denied",

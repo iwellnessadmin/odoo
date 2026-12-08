@@ -1,10 +1,15 @@
 {
     "name": "iWellness Sales Order Invoice Status",
-    "version": "20.0.1.4.1",
+    "version": "20.0.1.4.2",
     "depends": ["sale"],
     "license": "LGPL-3",
     "installable": True,
     "auto_install": False,
+    "data": [
+        "security/attribution_groups.xml",
+        "security/ir.access.csv",
+        "views/attribution_views.xml",
+    ],
     "assets": {
         "web.assets_backend": [
             "iw_so_invoice_status/static/src/status_dashboard.js",

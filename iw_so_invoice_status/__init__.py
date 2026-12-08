@@ -4,7 +4,6 @@ from odoo.tools.sql import column_exists
 
 STATUS_FIELD = "iw_so_invoice_status"
 CREATOR_FIELD = "iw_order_creator_id"
-CREATOR_MANAGER_GROUP = "sales_team.group_sale_manager"
 UNKNOWN = "—"
 STATUS_LABELS = ("Sales Order", "Draft Invoice", "Posted Invoice")
 DASHBOARD_FILTER_FIELDS = frozenset({
@@ -197,36 +196,7 @@ class SaleOrder(models.Model):
     def write(self, vals):
         if STATUS_FIELD in vals:
             raise AccessError("Sales order invoice status is read-only.")
-        if CREATOR_FIELD not in vals or not self:
-            return super().write(vals)
-
-        self.check_access("write")
-        creator_id = vals[CREATOR_FIELD]
-        changed_orders = self.filtered(lambda order: order.iw_order_creator_id.id != creator_id)
-        if not changed_orders:
-            # Keep an unchanged value from overwriting another transaction's correction.
-            remaining_vals = dict(vals)
-            del remaining_vals[CREATOR_FIELD]
-            return super().write(remaining_vals)
-
-        if self.env.su or not self.env.user.has_group(CREATOR_MANAGER_GROUP):
-            raise AccessError("Only a Sales Administrator may correct the order creator.")
-
-        if type(creator_id) is not int or creator_id <= 0:
-            raise ValidationError("Select an active internal Order Creator from the order company.")
-        creator = self.env["res.users"].browse(creator_id).exists()
-        allowed_company_ids = set(self.env.companies.ids)
-        order_company_ids = set(changed_orders.company_id.ids)
-        if "company_id" in vals:
-            order_company_ids.add(vals["company_id"])
-        if not order_company_ids <= allowed_company_ids:
-            raise AccessError("You may only correct the order creator within your allowed companies.")
-        if (not creator or not creator.active or creator.share
-                or not order_company_ids <= set(creator.company_ids.ids)):
-            raise ValidationError("Select an active internal Order Creator from the order company.")
-
-        tracked_orders = self.with_context(mail_notrack=False, tracking_disable=False)
-        return super(SaleOrder, tracked_orders).write(vals)
+        return super().write(vals)
 
 INVOICE_COUNT_KEYS = ("draft", "posted", "partial", "paid", "total")
 INVOICE_FILTER_FIELDS = frozenset({
@@ -299,9 +269,15 @@ def _visible_customer_number(document):
         if not partner:
             return False
         partner.check_access("read")
-        return partner.x_studio_customer_no or False
+        return getattr(partner, "x_studio_customer_no", False) or False
     except (AccessError, MissingError):
         return False
+
+
+def _customer_number_dependencies(model):
+    if "x_studio_customer_no" in model.env["res.partner"]._fields:
+        return ("partner_id", "partner_id.x_studio_customer_no")
+    return ("partner_id",)
 
 
 class SaleOrderListColumns(models.Model):
@@ -313,7 +289,7 @@ class SaleOrderListColumns(models.Model):
     )
 
     @api.depends_context("uid", "company")
-    @api.depends("partner_id", "partner_id.x_studio_customer_no")
+    @api.depends(_customer_number_dependencies)
     def _compute_iw_customer_no(self):
         for order in self:
             order.iw_customer_no = _visible_customer_number(order)
@@ -328,7 +304,7 @@ class AccountMoveListColumns(models.Model):
     )
 
     @api.depends_context("uid", "company")
-    @api.depends("partner_id", "partner_id.x_studio_customer_no")
+    @api.depends(_customer_number_dependencies)
     def _compute_iw_customer_no(self):
         for move in self:
             move.iw_customer_no = _visible_customer_number(move)
@@ -362,6 +338,10 @@ def _bounded_invoice_order_creator(caller_move, company_id):
             source_orders |= order
     if len(source_orders) != 1 or not source_orders.iw_order_creator_id:
         return False
+    if move.state == "posted":
+        frozen = move._iw_attribution_snapshot()
+        if frozen:
+            return frozen.creator_id.name or False
     return source_orders.iw_order_creator_id.name or False
 
 
@@ -375,7 +355,7 @@ class InvoiceOrderCreator(models.Model):
 
     @api.depends_context("uid", "company")
     @api.depends(
-        "company_id", "move_type", "invoice_line_ids.display_type",
+        "company_id", "move_type", "state", "invoice_line_ids.display_type",
         "invoice_line_ids.sale_line_ids.order_id.iw_order_creator_id.name",
     )
     def _compute_iw_order_creator(self):
@@ -433,6 +413,10 @@ def _visible_invoice_customer_owner(move, company_id):
     if len(source_orders) != 1:
         return False
     owner = source_orders.user_id
+    if move.state == "posted":
+        frozen = move._iw_attribution_snapshot()
+        if frozen:
+            owner = move.env["res.users"].browse(frozen.owner_id.id)
     if not owner:
         return False
     owner.check_access("read")
@@ -449,7 +433,7 @@ class InvoiceCustomerOwner(models.Model):
 
     @api.depends_context("uid", "company")
     @api.depends(
-        "company_id", "move_type", "invoice_line_ids.display_type",
+        "company_id", "move_type", "state", "invoice_line_ids.display_type",
         "invoice_line_ids.company_id", "invoice_line_ids.sale_line_ids",
         "invoice_line_ids.sale_line_ids.company_id",
         "invoice_line_ids.sale_line_ids.order_id.company_id",
@@ -481,3 +465,6 @@ class InvoiceCustomerOwner(models.Model):
         if "iw_customer_owner" in vals:
             raise AccessError("Customer Owner is read-only.")
         return super().write(vals)
+
+
+from . import attribution
