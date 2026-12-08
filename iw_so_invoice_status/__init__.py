@@ -150,7 +150,7 @@ class SaleOrder(models.Model):
         ] + domain, order="id")
 
     def _search_iw_so_invoice_status(self, operator, value):
-        if operator != "in" or not isinstance(value, (list, tuple)):
+        if operator != "in":
             return NotImplemented
         if not value or any(label not in STATUS_LABELS for label in value):
             return [("id", "in", [])]
