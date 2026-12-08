@@ -94,10 +94,41 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
         self.assertEqual(order.order_line.price_unit, 125)
         self.assertEqual(order._create_invoices(), invoice)
         self.assertEqual(invoice.invoice_line_ids.price_unit, 125)
+        self.assertEqual(invoice.iw_review_so_number, order.name)
+        self.assertEqual(invoice.iw_review_pricelist, price_list.display_name)
         invoice.action_post()
         self.assertFalse(order.iw_can_amend_confirmed_pricelist)
+        posted_pricelist = price_list.display_name
+        self.assertEqual(invoice.sudo().iw_invoice_review_snapshot["pricelist"], posted_pricelist)
+        price_list.sudo().name = "Renamed price list"
+        invoice.invalidate_recordset(["iw_review_pricelist"])
+        self.assertEqual(invoice.iw_review_pricelist, posted_pricelist)
         with self.assertRaises(UserError):
             order.write({"pricelist_id": False})
+
+    def test_draft_review_uses_order_data_without_posting(self):
+        order = self._new_order()
+        shipping = self.partner_a.sudo().copy({
+            "name": "Review recipient", "street": "Test shipping street",
+            "parent_id": self.partner_a.id, "type": "delivery",
+        })
+        order.write({"partner_shipping_id": shipping.id})
+        self._confirm_managed(order)
+        invoice = order._create_invoices()
+        self.assertEqual(invoice.iw_review_so_number, order.name)
+        self.assertIn("Test shipping street", invoice.iw_review_shipping_address)
+        self.assertEqual(invoice.iw_review_order_creator, order.iw_order_creator_id.name)
+        self.assertIn("/report/html/iw_so_invoice_status.report_iw_invoice_review/", invoice.action_iw_preview_invoice_review()["url"])
+        self.assertEqual(invoice.action_iw_print_invoice_review()["type"], "ir.actions.report")
+        email_action = invoice.action_iw_prepare_draft_invoice_email()
+        self.assertEqual(email_action["context"]["default_res_ids"], invoice.ids)
+        html, _format = invoice.env["ir.actions.report"]._render_qweb_html(
+            "iw_so_invoice_status.action_iw_invoice_review_pdf", invoice.ids,
+        )
+        self.assertIn(b"Draft Invoice", html)
+        self.assertIn(b"Test shipping street", html)
+        self.assertEqual(invoice.state, "draft")
+        self.assertFalse(order.picking_ids)
 
     def test_registered_payment_releases_money_gate(self):
         self.env["stock.quant"].sudo()._update_available_quantity(self.product, self.warehouse.lot_stock_id, 2)
