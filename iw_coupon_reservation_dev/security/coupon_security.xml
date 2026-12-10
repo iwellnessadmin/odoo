@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="group_coupon_marketing" model="res.groups">
+        <field name="name">Coupon Marketing</field>
+    </record>
+    <record id="group_coupon_marketing_manager" model="res.groups">
+        <field name="name">Coupon Marketing Manager</field>
+        <field name="implied_ids" eval="[(4, ref('group_coupon_marketing'))]"/>
+    </record>
+    <record id="coupon_reservation_company" model="ir.access">
+        <field name="name">Coupon reservations for allowed companies</field>
+        <field name="model_id" ref="model_iw_coupon_reservation"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id','in',company_ids)]</field>
+    </record>
+    <record id="coupon_revision_company" model="ir.access">
+        <field name="name">Coupon revisions for allowed companies</field>
+        <field name="model_id" ref="model_iw_coupon_program_revision"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id','in',company_ids)]</field>
+    </record>
+    <record id="coupon_revision_marketing_read" model="ir.access">
+        <field name="name">Coupon revision Marketing read</field>
+        <field name="model_id" ref="model_iw_coupon_program_revision"/>
+        <field name="group_id" ref="group_coupon_marketing"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="coupon_reservation_manager_read" model="ir.access">
+        <field name="name">Coupon reservation Marketing Manager read</field>
+        <field name="model_id" ref="model_iw_coupon_reservation"/>
+        <field name="group_id" ref="group_coupon_marketing_manager"/>
+        <field name="operation">r</field>
+    </record>
+</odoo>
