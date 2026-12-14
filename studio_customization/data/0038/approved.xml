@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_date_contact_c0470b37-2377-4a31-9501-76aff0828703" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">date</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Cust. Create Date</field>
+    <field name="model">res.partner</field>
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="name">x_studio_cust_create_date</field>
+    <field name="on_delete" eval="False" />
+  </record></data></odoo>

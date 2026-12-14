@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="odoo_studio_product__7e5af0b5-c348-482f-8546-d66f99fed91b" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form[@name='Product Template']//field[@name='is_storable']" position="after">
+          <field name="x_studio_allowed_sales_channels_1" widget="many2many_checkboxes" />
+        </xpath>
+        <xpath expr="/form[@name='Product Template']//field[@name='categ_id']" position="after">
+          <field name="x_studio_item_group" options="{&quot;create_name_field&quot;:&quot;x_name&quot;,&quot;no_create&quot;:true}" domain="[('x_studio_allowed_product_categories', 'in', [categ_id])]" />
+        </xpath>
+        <xpath expr="/form[@name='Product Template']//field[@name='default_code']" position="after">
+          <field name="x_studio_brand" widget="many2many_tags" options="{&quot;no_create&quot;:true}" />
+          <field name="x_studio_product_family" widget="many2many_tags" options="{&quot;no_create&quot;:true}" />
+        </xpath>
+        <xpath expr="/form[@name='Product Template']//field[@name='default_code']" position="attributes">
+          <attribute name="string">Item Code</attribute>
+        </xpath>
+        </data>
+    </field>
+    <field name="inherit_id" ref="product.product_template_only_form_view" />
+    <field name="key">studio_customization.odoo_studio_product__7e5af0b5-c348-482f-8546-d66f99fed91b</field>
+    <field name="mode">extension</field>
+    <field name="model">product.template</field>
+    <field name="name">Odoo Studio: product.template.product.form customization</field>
+    <field name="priority">160</field>
+    <field name="type">form</field>
+  </record></data></odoo>

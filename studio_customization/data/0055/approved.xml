@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_selection_contac_1eb1dc0b-2cf1-409f-b95d-45d4e9ebb506" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">selection</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Age Range</field>
+    <field name="model">res.partner</field>
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="name">x_studio_age_range</field>
+    <field name="on_delete" eval="False" />
+    <field name="selection">[('Under 16', 'Under 16'), ('16-19', '16-19'), ('20-24', '20-24'), ('25-29', '25-29'), ('30-34', '30-34'), ('35-39', '35-39'), ('40-44', '40-44'), ('45-49', '45-49'), ('50-54', '50-54'), ('55-59', '55-59'), ('60-64', '60-64'), ('65-69', '65-69'), ('70-74', '70-74'), ('75-79', '75-79'), ('80-84', '80-84'), ('85-89', '85-89'), ('90 or above', '90 or above')]</field>
+    <field name="tracking">100</field>
+  </record></data></odoo>

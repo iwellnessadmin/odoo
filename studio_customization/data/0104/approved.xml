@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="inventory_product_fa_0cfaa822-9b60-4d2d-9095-1b7efd090635" model="ir.ui.menu" context="{'studio': True}">
+    <field name="action" ref="product_family_b73948e5-c57a-4e37-995d-5a61bb406a21" />
+    <field name="name">Product Family</field>
+    <field name="parent_id" ref="stock.menu_stock_root" />
+    <field name="sequence">102</field>
+  </record></data></odoo>

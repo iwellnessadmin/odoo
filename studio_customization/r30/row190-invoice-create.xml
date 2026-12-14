@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="update_journal_entry_55b38042-b029-479d-816d-bfcb33f1d20c" model="ir.actions.server" context="{'studio': True}">
+    <field name="model_id" ref="account.model_account_move" />
+    <field name="update_path">x_sales_channel_id</field>
+    <field name="state">object_write</field>
+    <field name="crud_model_id" ref="account.model_account_move" />
+    <field name="evaluation_type">equation</field>
+    <field name="name">Update Journal Entry</field>
+    <field name="usage">base_automation</field>
+    <field name="value">record.invoice_line_ids.sale_line_ids.order_id.x_sales_channel_id.id if len(record.invoice_line_ids.sale_line_ids.order_id) == 1 and record.invoice_line_ids.sale_line_ids.order_id.company_id == record.company_id else False</field>
+  <field name="binding_model_id" eval="False" /><field name="update_field_id" ref="iw_row190_provider.field_account_move_x_sales_channel_id" /><field name="sequence" eval="5" /></record><record id="validate_invoice_sal_c1771d60-0fa8-469b-9e3e-e1e16c1bf909" model="ir.actions.server" context="{'studio': True}">
+    <field name="code">
+if record and record.move_type == 'out_invoice':
+    orders = record.invoice_line_ids.sale_line_ids.order_id
+
+    if not orders and not record.x_sales_channel_id:
+        raise UserError(
+            "Sales Channel is required when creating a "
+            "Customer Invoice without a Sales Order. "
+            "Please select a Sales Channel before saving."
+        )
+</field>
+    <field name="model_id" ref="account.model_account_move" />
+    <field name="state">code</field>
+    <field name="name">Validate Invoice Sales Channel</field>
+    <field name="sequence" eval="6" />
+    <field name="usage">base_automation</field>
+  <field name="binding_model_id" eval="False" /></record><record id="iw_invoice_sales_cha_984c665a-2c23-4219-be82-e6290d8b5353" model="base.automation" context="{'studio': True}">
+    <field name="model_id" ref="account.model_account_move" />
+    <field name="action_server_ids" eval="[(6, 0, [ref('update_journal_entry_55b38042-b029-479d-816d-bfcb33f1d20c'), ref('validate_invoice_sal_c1771d60-0fa8-469b-9e3e-e1e16c1bf909')])]" />
+    <field name="description">&lt;div data-oe-version="2.0"&gt;Purpose: Automatically inherit Sales Channel from the originating Sales Order to Customer Invoice.&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Model: account.move&lt;/div&gt;&lt;div&gt;Trigger: On create&lt;/div&gt;&lt;div&gt;Apply On:&lt;/div&gt;&lt;div&gt;- Type = Customer Invoice&lt;/div&gt;&lt;div&gt;- Sales Channel is not set&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Action: Update Journal Entry&lt;/div&gt;&lt;div&gt;Operation: Update Record / Compute&lt;/div&gt;&lt;div&gt;Target Field: x_sales_channel_id&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Business Rules:&lt;/div&gt;&lt;div&gt;- One Customer Invoice per Sales Order (Phase 1).&lt;/div&gt;&lt;div&gt;- Finance may manually correct Invoice Sales Channel.&lt;/div&gt;&lt;div&gt;- Direct Invoice without Sales Order requires manual Sales Channel entry under SC-INV-006 (not yet enforced).&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;UAT Passed:&lt;/div&gt;&lt;div&gt;- S00004: Direct Sales inherited correctly.&lt;/div&gt;&lt;div&gt;- S00005: Mannings inherited correctly.&lt;/div&gt;&lt;div&gt;- Manual Sales Channel changes persisted after reopening.&lt;/div&gt;&lt;div&gt;- Direct Invoice without SO saved with Sales Channel blank and no automation error.&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Pending:&lt;/div&gt;&lt;div&gt;- Enforce SC-INV-006 safely without interfering with SO invoice creation.&lt;/div&gt;&lt;div&gt;- Finance/Sales permission testing.&lt;/div&gt;&lt;div&gt;- Credit Note and Invoice PDF testing.&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Do not change this automation without regression testing.&lt;/div&gt;</field>
+    <field name="trigger">on_create</field>
+    <field name="filter_domain">["&amp;", ("move_type", "=", "out_invoice"), ("x_sales_channel_id", "=", False)]</field>
+    <field name="name">IW - Invoice Sales Channel from SO - On Create</field>
+  <field name="active" eval="False" /></record></data></odoo>

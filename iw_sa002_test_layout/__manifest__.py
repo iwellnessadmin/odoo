@@ -1,0 +1,1 @@
+{'name': 'SA-ODOO-002 post-sealed layout review candidate', 'version': '20.0.1.0.0', 'depends': ['studio_customization', 'iw_so_invoice_status'], 'data': ['views/approved_sales_overlay.xml'], 'auto_install': False, 'installable': True}

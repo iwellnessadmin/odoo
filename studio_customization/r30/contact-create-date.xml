@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="update_contact_d65883f6-a040-4e2f-9648-63afe99c1e99" model="ir.actions.server" context="{'studio': True}">
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="update_path">x_studio_cust_create_date</field>
+    <field name="state">object_write</field>
+    <field name="crud_model_id" ref="base.model_res_partner" />
+    <field name="evaluation_type">equation</field>
+    <field name="name">Update Contact</field>
+    <field name="update_field_id" ref="new_date_contact_c0470b37-2377-4a31-9501-76aff0828703" />
+    <field name="usage">base_automation</field>
+    <field name="value">record.create_date and record.create_date.replace(tzinfo=timezone('UTC')).astimezone(timezone('Asia/Hong_Kong')).date()</field>
+  <field name="binding_model_id" eval="False" /></record><record id="set_customer_created_228b4697-8b01-4685-9fdf-d7e15d55226d" model="base.automation" context="{'studio': True}">
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="action_server_ids" eval="[(6, 0, [ref('update_contact_d65883f6-a040-4e2f-9648-63afe99c1e99')])]" />
+    <field name="trigger">on_create</field>
+    <field name="filter_domain">[("x_studio_cust_create_date", "=", False)]</field>
+    <field name="name">Set Customer Created Date</field>
+  <field name="active" eval="False" /></record></data></odoo>

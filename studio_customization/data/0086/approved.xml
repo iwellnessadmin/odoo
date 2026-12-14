@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="odoo_studio_default__991a2b65-8a7b-446d-abe2-af9ae9181ad6" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/list//field[@name='x_name']" position="before">
+          <field name="x_studio_product_family_code" optional="show" />
+        </xpath>
+        <xpath expr="/list//field[@name='x_name']" position="after">
+          <field name="x_studio_brand" optional="show" />
+        </xpath>
+        <xpath expr="/list" position="attributes">
+          <attribute name="default_order">x_studio_product_family_code asc</attribute>
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="default_list_view_fo_b6136570-bd46-4357-a0a5-ce10a7b38d7d" />
+    <field name="key">studio_customization.odoo_studio_default__991a2b65-8a7b-446d-abe2-af9ae9181ad6</field>
+    <field name="mode">extension</field>
+    <field name="model">x_product_family</field>
+    <field name="name">Odoo Studio: Default list view for x_product_family customization</field>
+    <field name="priority">99</field>
+    <field name="type">list</field>
+  </record></data></odoo>

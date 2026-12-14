@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="supplier_sub_contact_701bcdba-aa7a-4eb5-8d0e-0db1f1ede0d4" model="ir.model" context="{'studio': True}">
+    <field name="info">Main super-class for regular database-persisted Odoo models.
+
+Odoo models are created by inheriting from this class::
+
+    class ResUsers(Model):
+        ...
+
+The system will later instantiate the class once per database (on
+which the class' module is installed).
+</field>
+    <field name="model">x_supplier_sub_contact</field>
+    <field name="name">Supplier Sub Contact Group</field>
+  </record></data></odoo>

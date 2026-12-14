@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="active_contact_group_a0e8c9e1-03e4-447e-831d-50dd650f7c97" model="ir.default" context="{'studio': True}">
+    <field name="field_id" ref="active_contact_group_9710ed94-9fdc-4611-ba2e-61963922cefa" />
+    <field name="json_value">true</field>
+  </record><record id="active_supplier_sub__c81961f3-f23c-4a56-8be2-0c4cc5840a95" model="ir.default" context="{'studio': True}">
+    <field name="field_id" ref="active_supplier_sub__3f6c1b33-f2a0-4391-bbfd-c610d1f4c474" />
+    <field name="json_value">true</field>
+  </record><record id="active_brand_8dd25769-c728-4c0f-8b7c-36621b1512de" model="ir.default" context="{'studio': True}">
+    <field name="field_id" ref="active_brand_1f50ddea-b9f3-4660-ac72-4eef218ff368" />
+    <field name="json_value">true</field>
+  </record><record id="active_product_famil_2107286c-6f6e-4dbb-9582-73a6d4b9b7b4" model="ir.default" context="{'studio': True}">
+    <field name="field_id" ref="active_product_famil_4b190bab-05da-4948-bc6c-90216174e9a2" />
+    <field name="json_value">true</field>
+  </record><record id="active_item_group_db198481-f0d7-4242-8820-bd3b3f2f96b7" model="ir.default" context="{'studio': True}">
+    <field name="field_id" ref="active_item_group_f3fd1ba3-1a39-466b-939b-8cab6ff09bec" />
+    <field name="json_value">true</field>
+  </record></data></odoo>

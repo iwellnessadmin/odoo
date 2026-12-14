@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="product_family_6a9dfa8f-41c3-4f17-98f3-1bc651196750" model="ir.model" context="{'studio': True}">
+    <field name="info">Main super-class for regular database-persisted Odoo models.
+
+Odoo models are created by inheriting from this class::
+
+    class ResUsers(Model):
+        ...
+
+The system will later instantiate the class once per database (on
+which the class' module is installed).
+</field>
+    <field name="model">x_product_family</field>
+    <field name="name">Product Family</field>
+  </record></data></odoo>

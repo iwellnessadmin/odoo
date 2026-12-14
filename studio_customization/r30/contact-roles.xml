@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="studio_customization.odoo_studio_res_part_bd3f4290-1231-4a76-905d-04d43059dcef" model="ir.ui.view" context="{'studio': True}" forcecreate="0">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form/sheet/group" position="after">
+          <group name="studio_group_9ad_1k694vcg6" col="6">
+            <group name="studio_group_9ad_left" colspan="2">
+              <field name="x_studio_contact_group" widget="many2many_checkboxes" required="not parent_id" />
+            </group>
+            <group name="studio_group_9ad_middle" colspan="2">
+              <field name="x_studio_customer_sub_contact_group" invisible="%(studio_customization.contact_role_customer)s not in x_studio_contact_group" required="False" string="Customer Cat." />
+              <field name="x_studio_supplier_sub_contact_group" widget="many2many_tags" invisible="%(studio_customization.contact_role_supplier)s not in x_studio_contact_group" required="bool(set(x_studio_contact_group).intersection([2])) and not parent_id" options="{&quot;no_create&quot;:true}" string="Supplier Cat." />
+            </group>
+            <group name="studio_group_9ad_right" colspan="2">
+              <field name="x_studio_customer_no" invisible="%(studio_customization.contact_role_customer)s not in x_studio_contact_group" force_save="1" readonly="True" />
+              <field name="x_studio_supplier_no" invisible="%(studio_customization.contact_role_supplier)s not in x_studio_contact_group" force_save="1" readonly="True" />
+              <field name="x_studio_staff_no" invisible="%(studio_customization.contact_role_staff)s not in x_studio_contact_group" force_save="1" readonly="True" />
+            </group>
+          </group>
+          </xpath>
+        <xpath expr="/form/sheet/div[2]/group/h1" position="after">
+          <field name="x_studio_title" />
+          <field name="x_studio_preferred_name" />
+        </xpath>
+        <xpath expr="/form/sheet/div[2]/group/div[3]" position="after">
+          <field name="x_studio_phone_2" widget="phone" placeholder="Phone 2" />
+          <field name="x_studio_preferred_whatsapp_number" />
+        </xpath>
+        <xpath expr="/form/sheet/div[2]/group/div[3]/field[@name='phone']" position="attributes">
+          <attribute name="placeholder">Phone 1</attribute>
+          <attribute name="string">Phone 1</attribute>
+        </xpath>
+        <xpath expr="/form//field[@name='user_id']" position="attributes">
+          <attribute name="string">Customer Owner</attribute>
+        </xpath>
+        </data>
+    </field>
+    <field name="inherit_id" ref="base.view_partner_form" />
+    <field name="key">studio_customization.odoo_studio_res_part_bd3f4290-1231-4a76-905d-04d43059dcef</field>
+    <field name="mode">extension</field>
+    <field name="model">res.partner</field>
+    <field name="name">Odoo Studio: res.partner.form customization</field>
+    <field name="priority">360</field>
+    <field name="type">form</field>
+  </record></data></odoo>

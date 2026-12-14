@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_selection_contac_25df2f3f-a23f-401a-a5e4-4d982cca497e" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">selection</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Title</field>
+    <field name="model">res.partner</field>
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="name">x_studio_title</field>
+    <field name="on_delete" eval="False" />
+    <field name="selection">[('先生', '先生'), ('太太', '太太'), ('小姐', '小姐'), ('女士', '女士'), ('醫生', '醫生'), ('博士', '博士'), ('教授', '教授'), ('Mr.', 'Mr.'), ('Mrs.', 'Mrs.'), ('Miss', 'Miss'), ('Ms.', 'Ms.'), ('Dr.', 'Dr.'), ('Prof.', 'Prof.')]</field>
+  </record></data></odoo>

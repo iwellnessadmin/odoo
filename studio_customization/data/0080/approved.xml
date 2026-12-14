@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="odoo_studio_default__90b4680b-ce60-45d5-9fef-329f6d0d4a0c" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form//field[@name='x_name']" position="attributes">
+          <attribute name="string">Brand Name</attribute>
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="default_form_view_fo_c5aafe82-b432-4640-93dd-f06c2eb79031" />
+    <field name="key">studio_customization.odoo_studio_default__90b4680b-ce60-45d5-9fef-329f6d0d4a0c</field>
+    <field name="mode">extension</field>
+    <field name="model">x_brand</field>
+    <field name="name">Odoo Studio: Default form view for x_brand customization</field>
+    <field name="priority">99</field>
+    <field name="type">form</field>
+  </record></data></odoo>

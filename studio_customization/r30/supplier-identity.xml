@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="execute_code_15ce278e-d13f-42bb-8aed-ca7eb7f9e841" model="ir.actions.server" context="{'studio': True}">
+    <field name="code"># Prevent duplicate Supplier identity between a contact and its parent company.
+# Supplier Contact Group stable XML ID
+
+supplier_group = env.ref('studio_customization.contact_role_supplier', raise_if_not_found=False)
+if not supplier_group:
+    raise UserError('Supplier Contact Group is not configured.')
+contacts = records or record
+
+for contact in contacts:
+    contact = contact.sudo(False)
+    parent = contact.parent_id
+    if parent and supplier_group in contact.x_studio_contact_group and not parent.has_access('read'):
+        raise UserError('Parent Supplier identity could not be verified.')
+    if (
+        parent
+        and supplier_group in contact.x_studio_contact_group
+        and supplier_group in parent.x_studio_contact_group
+    ):
+        raise UserError(
+            "Duplicate Supplier identity detected.\n\n"
+            "This contact belongs to a company that is already "
+            "registered as a Supplier.\n\n"
+            "Please remove Supplier from the individual's Contact Group. "
+            "If the individual has an existing Supplier Number or "
+            "historical transactions, contact the administrator "
+            "before making changes."
+        )
+</field>
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="state">code</field>
+    <field name="name">Execute Code</field>
+    <field name="usage">base_automation</field>
+  <field name="binding_model_id" eval="False" /></record><record id="contact_prevent_dupl_77cbccf2-14c7-470f-88e6-cfab07a120ff" model="base.automation" context="{'studio': True}">
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="action_server_ids" eval="[(6, 0, [ref('execute_code_15ce278e-d13f-42bb-8aed-ca7eb7f9e841')])]" />
+    <field name="trigger">on_create_or_write</field>
+    <field name="filter_domain" eval="['&amp;', ('parent_id', '!=', False), ('x_studio_contact_group', 'in', [ref('studio_customization.contact_role_supplier')])]" />
+    <field name="name">Contact - Prevent Duplicate Supplier Identity</field>
+  <field name="active" eval="False" /></record></data></odoo>

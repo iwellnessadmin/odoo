@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="contacts_contact_gro_e6fca253-74d3-4d0a-85cc-7e0752025f10" model="ir.ui.menu" context="{'studio': True}">
+    <field name="action" ref="contact_group_50223b1e-79a8-4779-a485-868b2627e09d" />
+    <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]" />
+    <field name="name">Contact Group</field>
+    <field name="parent_id" ref="contacts.menu_contacts" />
+    <field name="sequence">36</field>
+  </record></data></odoo>

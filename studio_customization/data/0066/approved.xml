@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="odoo_studio_hr_emplo_a4d5b781-8d8e-4a70-84d0-a492bceb0093" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form/sheet/div[@name='employee_photo_and_info']/group/div[4]" position="after">
+          <field name="x_studio_staff_no" force_save="1" readonly="True" />
+        </xpath>
+        <xpath expr="/form//field[@name='company_id']" position="after">
+          <field name="work_contact_id" />
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="hr.view_employee_form" />
+    <field name="key">studio_customization.odoo_studio_hr_emplo_a4d5b781-8d8e-4a70-84d0-a492bceb0093</field>
+    <field name="mode">extension</field>
+    <field name="model">hr.employee</field>
+    <field name="name">Odoo Studio: hr.employee.form customization</field>
+    <field name="priority">10000</field>
+    <field name="type">form</field>
+  </record></data></odoo>

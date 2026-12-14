@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="default_form_view_fo_52433029-89b0-4b2c-8489-cabce5e764e3" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <form>
+        <header />
+        <sheet string="Supplier Sub Contact Group">
+          <widget name="web_ribbon" text="Archived" bg_color="text-bg-danger" invisible="x_active" />
+          <field name="x_active" invisible="1" />
+          <div class="oe_title">
+            <h1>
+              <field name="x_name" required="1" placeholder="Name..." />
+            </h1>
+          </div>
+          <group name="studio_group_14f079">
+            <group name="studio_group_14f079_left" />
+            <group name="studio_group_14f079_right" />
+          </group>
+        </sheet>
+      </form>
+    </field>
+    <field name="key">studio_customization.default_form_view_fo_52433029-89b0-4b2c-8489-cabce5e764e3</field>
+    <field name="model">x_supplier_sub_contact</field>
+    <field name="name">Default form view for x_supplier_sub_contact</field>
+    <field name="type">form</field>
+  </record></data></odoo>

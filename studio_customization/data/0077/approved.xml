@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="default_list_view_fo_c324bb8b-5315-4f68-97de-4b3e1c6c4a1a" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <list default_order="id desc">
+        <field name="x_name" />
+      </list>
+    </field>
+    <field name="key">studio_customization.default_list_view_fo_c324bb8b-5315-4f68-97de-4b3e1c6c4a1a</field>
+    <field name="model">x_brand</field>
+    <field name="name">Default list view for x_brand</field>
+    <field name="type">list</field>
+  </record></data></odoo>

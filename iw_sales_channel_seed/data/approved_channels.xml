@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data noupdate="1">
+    <record id="group_direct_sales" model="x_sales_channel_group">
+      <field name="x_name">Direct Sales</field>
+    </record>
+    <record id="group_event" model="x_sales_channel_group">
+      <field name="x_name">Event</field>
+    </record>
+    <record id="group_mannings" model="x_sales_channel_group">
+      <field name="x_name">Mannings</field>
+    </record>
+    <record id="group_online" model="x_sales_channel_group">
+      <field name="x_name">Online</field>
+    </record>
+    <record id="group_professional_reseller" model="x_sales_channel_group">
+      <field name="x_name">Professional Reseller</field>
+    </record>
+    <record id="group_reseller" model="x_sales_channel_group">
+      <field name="x_name">Reseller</field>
+    </record>
+    <record id="group_t_mall" model="x_sales_channel_group">
+      <field name="x_name">T-Mall</field>
+    </record>
+    <record id="group_wholesales" model="x_sales_channel_group">
+      <field name="x_name">Wholesales</field>
+    </record>
+    <record id="channel_direct_sales" model="x_sales_channel">
+      <field name="x_name">Direct Sales</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_direct_sales" />
+    </record>
+    <record id="channel_event" model="x_sales_channel">
+      <field name="x_name">Event</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_event" />
+    </record>
+    <record id="channel_mannings" model="x_sales_channel">
+      <field name="x_name">Mannings</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_mannings" />
+    </record>
+    <record id="channel_online_esd_life" model="x_sales_channel">
+      <field name="x_name">Online - ESD Life</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_online" />
+    </record>
+    <record id="channel_online_hktvmall" model="x_sales_channel">
+      <field name="x_name">Online - HKTVMall</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_online" />
+    </record>
+    <record id="channel_online_iwshop" model="x_sales_channel">
+      <field name="x_name">Online - IWShop</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_online" />
+    </record>
+    <record id="channel_professional_reseller" model="x_sales_channel">
+      <field name="x_name">Professional Reseller</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_professional_reseller" />
+    </record>
+    <record id="channel_reseller" model="x_sales_channel">
+      <field name="x_name">Reseller</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_reseller" />
+    </record>
+    <record id="channel_t_mall" model="x_sales_channel">
+      <field name="x_name">T-Mall</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_t_mall" />
+    </record>
+    <record id="channel_wholesales" model="x_sales_channel">
+      <field name="x_name">Wholesales</field>
+      <field name="x_channel_group" ref="iw_sales_channel_seed.group_wholesales" />
+    </record>
+  </data>
+</odoo>

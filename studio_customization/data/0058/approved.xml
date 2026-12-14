@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="supplier_sub_contact_7de6cc39-0e46-4aa8-8c6b-4753e3e90e02" model="ir.access" context="{'studio': True}">
+    <field name="group_id" ref="base.group_system" />
+    <field name="model_id" ref="supplier_sub_contact_701bcdba-aa7a-4eb5-8d0e-0db1f1ede0d4" />
+    <field name="name">Supplier Sub Contact Group group_system</field>
+    <field name="operation">crud</field>
+  </record></data></odoo>

@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_many2one_sales_o_3f918345-b776-4c7c-a6d0-d84c32056e7e" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">many2one</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Customer Owner</field>
+    <field name="model">sale.order</field>
+    <field name="model_id" ref="sale.model_sale_order" />
+    <field name="name">x_studio_account_owner_snapshot</field>
+    <field name="relation">res.users</field>
+    <field name="tracking">100</field>
+  </record></data></odoo>

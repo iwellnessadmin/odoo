@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="project_number_proje_7bbedfd3-404a-483e-992b-8927a924854c" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">char</field>
+    <field name="related">account_id.code</field>
+    <field name="field_description">Project Number</field>
+    <field name="model">project.project</field>
+    <field name="model_id" ref="project.model_project_project" />
+    <field name="name">x_project_number</field>
+    <field name="on_delete" eval="False" />
+    <field name="readonly" eval="True" />
+    <field name="tracking">100</field>
+  <field name="store" eval="True" /><field name="copied" eval="False" /></record><record id="odoo_studio_project__e9bf3f1b-e302-4ddf-bb52-9d8fac069bc0" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form//field[@name='active']" position="after">
+          <field name="x_project_number" force_save="1" readonly="True" />
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="project.edit_project" />
+    <field name="key">studio_customization.odoo_studio_project__e9bf3f1b-e302-4ddf-bb52-9d8fac069bc0</field>
+    <field name="mode">extension</field>
+    <field name="model">project.project</field>
+    <field name="name">Odoo Studio: project.project.form customization</field>
+    <field name="priority">240</field>
+    <field name="type">form</field>
+  </record><record id="odoo_studio_project__741487fe-4b01-40da-bb12-5645cba9e7b8" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/list//field[@name='is_favorite']" position="after">
+          <field name="x_project_number" optional="show" readonly="True" />
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="project.view_project" />
+    <field name="key">studio_customization.odoo_studio_project__741487fe-4b01-40da-bb12-5645cba9e7b8</field>
+    <field name="mode">extension</field>
+    <field name="model">project.project</field>
+    <field name="name">Odoo Studio: project.project.list customization</field>
+    <field name="priority">500</field>
+    <field name="type">list</field>
+  </record><record id="odoo_studio_project__ae93fc28-5788-4ca3-90e9-5aed20be21e6" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/search//field[@name='name']" position="after">
+          <field name="x_project_number" />
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="project.view_project_project_filter" />
+    <field name="key">studio_customization.odoo_studio_project__ae93fc28-5788-4ca3-90e9-5aed20be21e6</field>
+    <field name="mode">extension</field>
+    <field name="model">project.project</field>
+    <field name="name">Odoo Studio: project.project.select customization</field>
+    <field name="priority">160</field>
+    <field name="type">search</field>
+  </record></data></odoo>

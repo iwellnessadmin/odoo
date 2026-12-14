@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_many2many_item_g_7633e86c-d2f5-49fc-8be0-65ace3f6279d" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">many2many</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Allowed Product Categories</field>
+    <field name="model">x_item_group</field>
+    <field name="model_id" ref="item_group_9b757231-e543-4eae-9f7f-10bcbf62e2c5" />
+    <field name="name">x_studio_allowed_product_categories</field>
+    <field name="on_delete" eval="False" />
+    <field name="relation">product.category</field>
+    <field name="relation_table">x_product_category_x_item_group_rel</field>
+  </record></data></odoo>

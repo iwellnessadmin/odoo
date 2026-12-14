@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_integer_brand_0c9b8068-82e0-4b30-a5a6-f450d5894525" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">integer</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Sequence</field>
+    <field name="model">x_brand</field>
+    <field name="model_id" ref="brand_7dd0fb39-685f-478e-82a6-0e4a89b52e2f" />
+    <field name="name">x_studio_sequence</field>
+    <field name="on_delete" eval="False" />
+  </record></data></odoo>

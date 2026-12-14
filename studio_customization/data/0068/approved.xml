@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="default_list_view_fo_076374cd-8a15-48b1-9df0-7bfcdc2c97e3" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <list>
+        <field name="x_studio_sequence" widget="handle" />
+        <field name="x_name" />
+      </list>
+    </field>
+    <field name="key">studio_customization.default_list_view_fo_076374cd-8a15-48b1-9df0-7bfcdc2c97e3</field>
+    <field name="model">x_contact_group</field>
+    <field name="name">Default list view for x_contact_group</field>
+    <field name="type">list</field>
+  </record></data></odoo>

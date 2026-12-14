@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+  <data noupdate="1">
+    <record id="supplier_category_28d9ebe33fbcbb22" model="x_supplier_sub_contact">
+      <field name="x_name">Product Supplier</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="supplier_category_b60f464583fe5343" model="x_supplier_sub_contact">
+      <field name="x_name">Production Supplier</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="supplier_category_efcf89405e6731dc" model="x_supplier_sub_contact">
+      <field name="x_name">Courier &amp; 3PL Supplier</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="supplier_category_ddb21ce96a7e2278" model="x_supplier_sub_contact">
+      <field name="x_name">Printing &amp; Pack Mat. Supplier</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="supplier_category_19680a9f68f013c9" model="x_supplier_sub_contact">
+      <field name="x_name">Marketing Supplier</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="supplier_category_ee207ca81d7414a1" model="x_supplier_sub_contact">
+      <field name="x_name">IT Supplier</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="supplier_category_4ceeec789f23d6da" model="x_supplier_sub_contact">
+      <field name="x_name">Admin &amp; HR Supplier</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="supplier_category_65a17041f67827b0" model="x_supplier_sub_contact">
+      <field name="x_name">Account &amp; Professional Services</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+  </data>
+</odoo>

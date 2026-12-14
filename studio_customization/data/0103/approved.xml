@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="inventory_brand_81592a28-5257-4854-89e6-af458b71f13f" model="ir.ui.menu" context="{'studio': True}">
+    <field name="action" ref="brand_bfe3bbf1-54cb-4732-a45e-0681663d3c4c" />
+    <field name="name">Brand</field>
+    <field name="parent_id" ref="stock.menu_stock_root" />
+    <field name="sequence">101</field>
+  </record></data></odoo>
