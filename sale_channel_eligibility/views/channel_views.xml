@@ -1,0 +1,55 @@
+<odoo>
+    <record id="sale_channel_policy_list" model="ir.ui.view">
+        <field name="name">sale.channel.policy.list</field>
+        <field name="model">sale.channel.policy</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" delete="0">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_sale_channel_policy" model="ir.actions.act_window">
+        <field name="name">Sales Channels</field>
+        <field name="res_model">sale.channel.policy</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_sale_channel_policy" name="Sales Channels"
+              parent="sale.menu_sale_config" action="action_sale_channel_policy"
+              groups="sales_team.group_sale_manager" sequence="80"/>
+    <record id="product_template_form_channel_policy" model="ir.ui.view">
+        <field name="name">product.template.form.channel.policy</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="allowed_sale_channel_ids" widget="many2many_tags"
+                       groups="sales_team.group_sale_manager"
+                       options="{'no_create': True, 'no_create_edit': True}"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="company_form_channel_policy" model="ir.ui.view">
+        <field name="name">res.company.form.sale.channel.policy</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='currency_id']" position="after">
+                <field name="enable_sale_channel_policy" groups="base.group_system"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="sale_order_form_channel_policy" model="ir.ui.view">
+        <field name="name">sale.order.form.channel.policy</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="eligibility_enforced" invisible="True"/>
+                <field name="eligibility_channel_id" invisible="not eligibility_enforced" readonly="state not in ('draft', 'sent')"
+                       options="{'no_create': True, 'no_create_edit': True}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
