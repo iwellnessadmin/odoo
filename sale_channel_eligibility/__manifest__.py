@@ -1,10 +1,10 @@
 {
     "name": "Sales Channel Product Eligibility",
-    "version": "20.0.0.1.0",
+    "version": "20.0.0.2.0",
     "summary": "Order-context product eligibility for a clean development pilot",
     "license": "LGPL-3",
     "depends": ["sale"],
-    "data": ["security/ir.model.access.csv", "views/channel_views.xml"],
+    "data": ["security/ir.access.csv", "views/channel_views.xml"],
     "assets": {
         "web.assets_backend": [
             "sale_channel_eligibility/static/src/js/channel_picker.js",
