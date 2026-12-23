@@ -200,7 +200,12 @@ class SpreadsheetDashboard(models.Model):
             working_total, working_elapsed, time_pass = working_days(month, today, exceptions)
         names = {member.id: member.name for member in members}
         # Only the approved scalar summaries and team names leave this helper.
-        return {"viewer_id": caller_id, "viewer_name": self.env.user.name,
+        channel_label = (channel.x_name or "").strip()
+        team_label = (team.name or "").strip()
+        if not channel_label or not team_label:
+            raise ValueError("Dashboard scope labels are missing")
+        return {"channel_label": channel_label, "team_label": team_label,
+                "viewer_id": caller_id, "viewer_name": self.env.user.name,
                 "month_label": f"{month.year}年{month.month}月 · 本月至今",
                 "updated": now.strftime("%Y-%m-%d %H:%M"), "own": own, "created": created,
                 "team_total": total, "team_targets": levels(False), "own_targets": levels(caller_id),
