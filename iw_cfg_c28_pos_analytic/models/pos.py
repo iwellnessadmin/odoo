@@ -83,6 +83,23 @@ class PosSession(models.Model):
             ):
                 raise UserError(_('Refund cost routing must match the original mapped sale. Review this refund before closing.'))
 
+    def _prepare_session_move_vals(self, orders):
+        vals = super()._prepare_session_move_vals(orders)
+        self.ensure_one()
+        if not self.iw_cost_channel_enabled:
+            return vals
+        self._iw_validate_enabled_routing(orders)
+        reference = 'pos_session_refunds_id' if vals.get('move_type') == 'out_refund' else 'pos_session_sales_id'
+        if not orders or any(o.session_id != self or o.company_id != self.company_id for o in orders):
+            raise ValidationError(_('POS accounting move source does not match the captured session.'))
+        if vals.get(reference) != self.id or vals.get('company_id') != self.company_id.id:
+            raise ValidationError(_('POS accounting move does not match the captured session and company.'))
+        channel = self.iw_cost_channel_id.id
+        if not channel or vals.get('x_sales_channel_id') not in (False, None, channel):
+            raise ValidationError(_('POS accounting move Sales Channel conflicts with captured routing.'))
+        vals['x_sales_channel_id'] = channel
+        return vals
+
     def _prepare_session_closing_extra_line_commands(self, orders, refund, payments=[]):
         native=super()._prepare_session_closing_extra_line_commands(orders,refund,payments)
         self.ensure_one()
