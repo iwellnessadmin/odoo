@@ -1,0 +1,7 @@
+<odoo>
+    <!-- No users are assigned by installation. Owner approves actual membership. -->
+    <record id="group_product_master_uom" model="res.groups">
+        <field name="name">iWellness Product Master Administrator</field>
+        <field name="implied_ids" eval="[(4, ref('product.group_product_manager'))]"/>
+    </record>
+</odoo>

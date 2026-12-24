@@ -1,0 +1,7 @@
+<odoo>
+    <!-- No accounts or group assignments created by installation. -->
+    <record id="group_member360_service" model="res.groups">
+        <field name="name">iWellness Member 360 Calculation Service</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+</odoo>

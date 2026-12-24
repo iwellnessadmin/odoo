@@ -1,1 +1,1 @@
-{'name': 'iWellness COD Dispatch Control — C11 isolated rehearsal', 'author': 'iWellness', 'version': '20.0.0.1.1', 'license': 'LGPL-3', 'depends': ['iw_so_invoice_status'], 'data': [], 'auto_install': False, 'installable': True, 'post_init_hook': 'guard_isolated'}
+{'name': 'iWellness COD Dispatch Control — C11 isolated rehearsal', 'author': 'iWellness', 'version': '20.0.0.1.2', 'license': 'LGPL-3', 'depends': ['iw_so_invoice_status'], 'data': [], 'auto_install': False, 'installable': True, 'post_init_hook': 'guard_isolated', 'pre_init_hook': 'guard_isolated'}
