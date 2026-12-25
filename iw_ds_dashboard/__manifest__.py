@@ -1,6 +1,6 @@
 {
     "name": "iWellness Direct Sales Results Dashboard",
-    "version": "20.0.1.1.2",
+    "version": "20.0.1.1.3",
     "author": "iWellness",
     "license": "LGPL-3",
     "depends": ["iw_channel_schema_provider", "iw_so_invoice_status", "sale_management", "account", "spreadsheet_dashboard_edition"],
