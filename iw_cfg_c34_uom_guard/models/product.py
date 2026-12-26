@@ -47,10 +47,21 @@ class ProductTemplate(models.Model):
         if any(product._iw_used_base_uom() for product in changed):
             raise UserError(_("This product has transaction or stock history. Do not change its base unit of measure directly. Request an approved Finance / Inventory review and a new product code if required."))
 
+    @api.model
+    def _iw_default_base_uom_id(self):
+        # Ordinary product creation has exactly one allowed base UoM:
+        # the installation's canonical Units record, resolved by XMLID.
+        return self.env.ref("uom.product_uom_unit").id
+
     @api.model_create_multi
     def create(self, vals_list):
-        if any("uom_id" in vals for vals in vals_list) and not self._iw_has_uom_role():
-            raise AccessError(_("Only the iWellness Product Master Administrator may explicitly set the base unit of measure."))
+        if not self._iw_has_uom_role():
+            canonical_uom_id = self._iw_default_base_uom_id()
+            if any(vals.get("uom_id", canonical_uom_id) != canonical_uom_id for vals in vals_list):
+                raise AccessError(_("Only the iWellness Product Master Administrator may explicitly set the base unit of measure."))
+            # Materialize the canonical default before native creation.
+            # Accept its already-materialized value from native delegation.
+            vals_list = [dict(vals, uom_id=canonical_uom_id) for vals in vals_list]
         return super().create(vals_list)
 
     def write(self, vals):
@@ -69,7 +80,7 @@ class ProductProduct(models.Model):
                 continue
             if vals.get("product_tmpl_id"):
                 T.browse(vals["product_tmpl_id"])._iw_check_base_uom_change(vals["uom_id"])
-            elif not T._iw_has_uom_role():
+            elif not T._iw_has_uom_role() and vals["uom_id"] != T._iw_default_base_uom_id():
                 raise AccessError(_("Only the iWellness Product Master Administrator may explicitly set the base unit of measure."))
         return super().create(vals_list)
 
