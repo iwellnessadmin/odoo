@@ -149,6 +149,15 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
     def test_registered_payment_releases_money_gate(self):
         self.env["stock.quant"].sudo()._update_available_quantity(self.product, self.warehouse.lot_stock_id, 2)
         order = self._new_order()
+        # Supply the independent delivery scheduling prerequisite in the test fixture
+        # before confirming. The original payment and dispatch assertions remain.
+        delivery_values = {}
+        if "x_studio_delivery_date" in order._fields:
+            delivery_values["x_studio_delivery_date"] = fields.Date.today()
+        if "x_studio_delivery_period" in order._fields:
+            delivery_values["x_studio_delivery_period"] = "Anytime"
+        if delivery_values:
+            order.write(delivery_values)
         self._confirm_managed(order)
         invoice = order._create_invoices()
         invoice.action_post()
