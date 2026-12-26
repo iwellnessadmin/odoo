@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="iw_contact_group_single.ContactGroupSingle">
-        <span t-if="state.error" class="text-danger" t-esc="state.error"/>
-        <span t-elif="inconsistent" class="text-danger">Existing Contact Group needs reconciliation.</span>
-        <span t-elif="props.readonly" t-esc="currentLabel"/>
-        <select t-else="" class="o_input" t-att-id="props.id"
-                t-att-disabled="state.busy" t-on-change="change">
-            <option value="" t-att-selected="!currentId">Select Contact Group</option>
-            <option t-foreach="state.choices" t-as="row" t-key="row.id"
-                    t-att-value="row.id" t-att-selected="currentId === row.id"
-                    t-esc="row.x_name"/>
+        <span t-if="this.state.error" class="text-danger" t-out="this.state.error"/>
+        <span t-elif="this.inconsistent" class="text-danger">Existing Contact Group needs reconciliation.</span>
+        <span t-elif="this.props.readonly" t-out="this.currentLabel"/>
+        <select t-else="" class="o_input" t-att-id="this.props.id"
+                t-att-disabled="this.state.busy" t-on-change="this.change">
+            <option value="" t-att-selected="!this.currentId">Select Contact Group</option>
+            <option t-foreach="this.state.choices" t-as="row" t-key="row.id"
+                    t-att-value="row.id" t-att-selected="this.currentId === row.id"
+                    t-out="row.x_name"/>
         </select>
     </t>
 </templates>
