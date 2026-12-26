@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Component, onWillStart, useState, useProps } from "@odoo/owl";
+import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
@@ -11,7 +11,7 @@ class ContactGroupSingle extends Component {
     props = useProps(standardFieldProps);
     setup() {
         this.orm = useService("orm");
-        this.state = useState({ choices: [], error: "", busy: false });
+        this.state = proxy({ choices: [], error: "", busy: false });
         onWillStart(async () => {
             try {
                 if (this.props.name !== "x_studio_contact_group" ||
