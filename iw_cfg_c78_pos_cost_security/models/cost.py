@@ -100,7 +100,9 @@ class ProductProduct(models.Model):
 
 class PosOrderLine(models.Model):
     _inherit = "pos.order.line"
-    total_cost = fields.Float(groups=COST_GROUPS)
+    # Never copy a restricted cost into a new/refund line; recalculate server-side.
+    total_cost = fields.Float(groups=COST_GROUPS, copy=False)
+    is_total_cost_computed = fields.Boolean(copy=False)
     margin = fields.Monetary(groups=COST_GROUPS)
     margin_percent = fields.Float(groups=COST_GROUPS)
 
