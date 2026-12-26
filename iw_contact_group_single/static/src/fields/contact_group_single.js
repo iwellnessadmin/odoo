@@ -27,7 +27,7 @@ class ContactGroupSingle extends Component {
         });
     }
     get list() { return this.props.record.data[this.props.name]; }
-    get currentIds() { return this.list.resIds; }
+    get currentIds() { return this.list.currentIds; }
     get inconsistent() {
         return this.currentIds.length > 1 ||
             this.currentIds.some((id) => !this.state.choices.some((r) => r.id === id));
