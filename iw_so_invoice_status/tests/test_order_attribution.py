@@ -9,6 +9,15 @@ from odoo.tools import html2plaintext
 @tagged("post_install", "-at_install", "iw_oc02")
 class TestOrderAttribution(AccountTestInvoicingCommon):
     @classmethod
+    def get_default_groups(cls):
+        groups = super().get_default_groups()
+        # Native ProductCommon creates delegated product templates during setup.
+        # Authorize the synthetic setup actor only; business actors below keep
+        # their original explicit groups. No production user or ACL changes.
+        role = cls.env.ref('iw_cfg_c34_uom_guard.group_product_master_uom', raise_if_not_found=False)
+        return groups | role if role else groups
+
+    @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.company = cls.company_data["company"]
