@@ -26,7 +26,7 @@
                 <attribute name="invisible" add="iw_review_ready" separator=" or "/>
             </xpath>
             <xpath expr="//group[@id='header_left_group']/field[@name='partner_shipping_id']" position="after">
-                <field name="iw_review_shipping_address" invisible="not iw_review_ready"/>
+                <field name="iw_review_shipping_address" string="Delivery Address" invisible="not iw_review_ready"/>
                 <field name="iw_review_so_number" invisible="not iw_review_ready"/>
                 <field name="invoice_origin" string="SO Number" readonly="1"
                        invisible="iw_review_ready or move_type != 'out_invoice' or not invoice_origin"/>
@@ -36,12 +36,12 @@
             </xpath>
             <xpath expr="//group[@id='header_right_group']/field[@name='delivery_date']" position="after">
                 <field name="iw_review_pricelist" invisible="not iw_review_ready"/>
-                <field name="iw_review_delivery_date" invisible="not iw_review_ready"/>
+                <field name="iw_review_delivery_date" string="Delivery Date" invisible="not iw_review_ready"/>
                 <field name="iw_review_delivery_period" invisible="not iw_review_ready"/>
                 <field name="iw_review_delivery_method" invisible="not iw_review_ready"/>
                 <field name="iw_review_payment_method" invisible="not iw_review_ready"/>
-                <field name="iw_review_customer_owner" invisible="not iw_review_ready"/>
-                <field name="iw_review_order_creator" invisible="not iw_review_ready"/>
+                <field name="iw_review_customer_owner" string="Customer Owner" invisible="not iw_review_ready"/>
+                <field name="iw_review_order_creator" string="Order Creator" invisible="not iw_review_ready"/>
             </xpath>
             <xpath expr="//group[@id='header_right_group']/label[@for='currency_id']" position="attributes">
                 <attribute name="invisible" add="iw_review_ready" separator=" or "/>

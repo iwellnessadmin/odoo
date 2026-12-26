@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="iw_cfg_c37_dashboard_drilldown.DashboardDetail"
+       t-inherit="spreadsheet_dashboard.DashboardAction" t-inherit-mode="extension">
+        <xpath expr="//SpreadsheetShareButton" position="before">
+            <button type="button" class="btn btn-secondary me-2"
+                    t-if="this.iwDsDrilldown.eligible and this.iwDsDrilldown.id === this.activeDashboardId()"
+                    t-att-disabled="this.iwDsDrilldown.busy"
+                    t-on-click="this.iwDsOpenDetail">Posted Revenue Detail</button>
+        </xpath>
+    </t>
+</templates>

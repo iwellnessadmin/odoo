@@ -44,6 +44,9 @@ def _is_invoice_flow(env):
     return _is_order_flow(env) or env.context.get("iw_order_flow") is _POST_FLOW
 
 
+_IW_DS_CONFIRM_FLOW = object()
+
+
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
@@ -62,7 +65,7 @@ class SaleOrder(models.Model):
                 )
             )
 
-    def _iw_is_dispatch_channel(self):
+    def _iw_ds_legacy_pilot_scope(self):
         self.ensure_one()
         config = self.env["ir.config_parameter"].sudo()
         company = config.get_str("iw_posted_delivery.company_id")
@@ -76,7 +79,7 @@ class SaleOrder(models.Model):
         )
 
     @api.model_create_multi
-    def create(self, vals_list):
+    def _iw_ds_original_create(self, vals_list):
         if self.env.context.get("default_" + _MANAGED_FIELD) or any(
             _MANAGED_FIELD in vals for vals in vals_list
         ):
@@ -154,7 +157,7 @@ class SaleOrder(models.Model):
             raise UserError(self.env._("The draft must be linked to this Sales Order only."))
         return invoices
 
-    def write(self, vals):
+    def _iw_ds_original_write(self, vals):
         if _MANAGED_FIELD in vals and not _is_order_flow(self.env):
             raise AccessError(self.env._("The invoice-controlled delivery flag is managed by Odoo."))
         if not _SYNC_FIELDS.intersection(vals):
@@ -270,6 +273,243 @@ class SaleOrder(models.Model):
                 scoped = order.with_context(iw_order_flow=_ORDER_FLOW)
                 invoices |= super(SaleOrder, scoped)._create_invoices(final=final, grouped=True)
         return invoices
+
+    # R15 prospective Direct Sales scope. These are technical, non-copying,
+    # server-enrolled fields; all normal create/write routes reject spoofing.
+    iw_ds_scope_enrolled = fields.Boolean(readonly=True, copy=False, default=False)
+    iw_ds_scope_company_id = fields.Integer(readonly=True, copy=False, default=0)
+    iw_ds_scope_channel_id = fields.Integer(readonly=True, copy=False, default=0)
+
+    def _iw_ds_active_scope(self):
+        """Resolve an explicitly activated, target-local prospective scope.
+        An absent marker is OFF. A malformed present marker is an operational hold,
+        never a silent downgrade. No parameter, ID or order is created here.
+        """
+        import json
+        import re
+        from odoo.exceptions import UserError
+
+        p = self.env['ir.config_parameter'].sudo()
+        raw = p.get_str('iw_posted_delivery.direct_sales_rollout_v1')
+        if not raw:
+            return None
+
+        def deny():
+            raise UserError('Direct Sales prospective dispatch rollout configuration is invalid; contact an authorised administrator.')
+
+        # A cloned/restored registry must not arm the prospective test scope.
+        if not re.fullmatch(r'iwellness-iw-cfg-release-r15-direct-sales-20261226-[0-9]+',
+                            self.env.cr.dbname):
+            deny()
+
+        def unique_obj(pairs):
+            d = {}
+            for key, value in pairs:
+                if key in d:
+                    deny()
+                d[key] = value
+            return d
+
+        try:
+            marker = json.loads(raw, object_pairs_hook=unique_obj)
+        except (TypeError, ValueError):
+            deny()
+        expected = {'policy', 'database', 'company_name', 'channel_name',
+                    'company_id', 'channel_id', 'cod_key'}
+        if (type(marker) is not dict or set(marker) != expected
+                or marker['policy'] != 'prospective_direct_sales_v1'
+                or marker['database'] != self.env.cr.dbname
+                or marker['company_name'] != 'I Wellness (HK) Co., Ltd.'
+                or marker['channel_name'] != 'Direct Sales'
+                or marker['cod_key'] != 'cod'
+                or any(type(marker[k]) is not int or marker[k] <= 0
+                       for k in ('company_id', 'channel_id'))):
+            deny()
+        # Do not read or alter the legacy global COD key for prospective
+        # enrollment. Existing managed pilot orders keep their prior policy.
+        if any(p.get_str('iw_posted_delivery.' + k)
+               for k in ('company_id', 'channel_id', 'pilot_order_id')):
+            deny()
+        # The companion's exact installed version and versioned runtime
+        # interface are required before any prospective enrolment.
+        companion = self.env['ir.module.module'].sudo().search(
+            [('name', '=', 'iw_cod_dispatch_c14')], limit=2)
+        contract = getattr(self, '_iw_r15_cod_scope_contract', None)
+        if (len(companion) != 1 or companion.state != 'installed'
+                or companion.latest_version != '20.0.0.3.0'
+                or not callable(contract) or contract() != 'r17_direct_sales_new_orders_v2'):
+            deny()
+        channel_field = self._fields.get('x_sales_channel_id')
+        payment_field = self._fields.get('x_planned_payment_method')
+        if (not channel_field or channel_field.type != 'many2one'
+                or channel_field.comodel_name != 'x_sales_channel'
+                or not payment_field or payment_field.type != 'selection'
+                or 'cod' not in {key for key, _label in payment_field._description_selection(self.env)}):
+            deny()
+        # IDs are target-derived anti-rename anchors, not known IDs in code or
+        # portable setup data. Query exact names independently before matching.
+        companies = self.env['res.company'].sudo().with_context(active_test=False, lang='en_US')
+        channels = self.env['x_sales_channel'].sudo().with_context(active_test=False, lang='en_US')
+        company = companies.search([('name', '=', marker['company_name'])], limit=2)
+        channel = channels.search([('x_name', '=', 'Direct Sales')], limit=2)
+        if (len(company) != 1 or len(channel) != 1
+                or company.name != marker['company_name']
+                or company.currency_id.name != 'HKD'
+                or channel.x_name != 'Direct Sales'
+                or company.id != marker['company_id'] or channel.id != marker['channel_id']
+                or ('active' in channel._fields and not channel.active)
+                or ('active' in company._fields and not company.active)):
+            deny()
+        return company.id, channel.id
+
+    def _iw_ds_identity(self):
+        self.ensure_one()
+        return self.company_id.id, ((self.x_sales_channel_id.id or False) if 'x_sales_channel_id' in self._fields else False)
+
+    def _iw_ds_enrollment_target(self):
+        self.ensure_one()
+        company_id, channel_id = self.iw_ds_scope_company_id, self.iw_ds_scope_channel_id
+        if bool(company_id) != bool(channel_id) or (self.iw_ds_scope_enrolled and not company_id):
+            from odoo.exceptions import UserError
+            raise UserError('Direct Sales scope enrolment is inconsistent; contact an authorised administrator.')
+        return (company_id, channel_id) if company_id else None
+
+    def _iw_ds_assert_scope(self):
+        self.ensure_one()
+        target = self._iw_ds_enrollment_target()
+        if self.iw_ds_scope_enrolled and self._iw_ds_identity() != target:
+            from odoo.exceptions import UserError
+            raise UserError('Direct Sales order scope has changed; contact an authorised administrator.')
+        return target
+
+    def _iw_is_dispatch_channel(self):
+        self.ensure_one()
+        if self.iw_ds_scope_enrolled:
+            self._iw_ds_assert_scope()
+            return True
+        # The native managed latch remains authoritative regardless of current
+        # activation parameters or prior pilot order IDs.
+        if self.iw_posted_delivery_order:
+            return True
+        # Preserve legacy pilot behavior only in already designated isolated
+        # historical Development branches. R15 itself has no legacy ID mode.
+        import re
+        if re.fullmatch(r'iwellness-iw-cfg-release-(?:c11-clean-20261223|c37-fresh-20261224|c56-pos-20261224|c66-warnings-20261225|c73-department-20261225|c78-security-20261226)-[0-9]+', self.env.cr.dbname):
+            if not self.env['ir.config_parameter'].sudo().get_str('iw_posted_delivery.direct_sales_rollout_v1'):
+                return self._iw_ds_legacy_pilot_scope()
+        return False
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        from odoo.exceptions import AccessError, UserError
+        protected = {'iw_ds_scope_enrolled', 'iw_ds_scope_company_id', 'iw_ds_scope_channel_id'}
+        if any('default_' + key in self.env.context for key in protected):
+            raise AccessError('Direct Sales rollout enrolment is server-managed.')
+        if any(protected.intersection(vals) for vals in vals_list):
+            raise AccessError('Direct Sales rollout enrolment is server-managed.')
+        target = self._iw_ds_active_scope()
+        # Disabled = unchanged native create path. Do not require Studio fields
+        # while an unactivated source-only release is being installed.
+        if not target:
+            return self._iw_ds_original_create(vals_list)
+        defaults = self.default_get(['company_id', 'x_sales_channel_id', 'state'])
+        updated = []
+        expectations = []
+        for vals in vals_list:
+            identity = (vals.get('company_id', defaults.get('company_id')),
+                        vals.get('x_sales_channel_id', defaults.get('x_sales_channel_id')) or False)
+            enrolled = identity == target
+            if enrolled and vals.get('state', defaults.get('state', 'draft')) not in ('draft', 'sent'):
+                raise AccessError('Create a draft Direct Sales order and confirm it using the normal action.')
+            updated.append(dict(vals, iw_ds_scope_enrolled=enrolled,
+                                iw_ds_scope_company_id=target[0], iw_ds_scope_channel_id=target[1]))
+            expectations.append(enrolled)
+        records = self._iw_ds_original_create(updated)
+        if len(records) != len(expectations):
+            raise UserError('Direct Sales order creation result is inconsistent.')
+        # Guard against inherited defaults/automations shifting company or
+        # channel and escaping enrollment. Roll back the whole transaction.
+        for order, enrolled in zip(records, expectations):
+            if (bool(order.iw_ds_scope_enrolled) != enrolled
+                    or order._iw_ds_enrollment_target() != target
+                    or (order._iw_ds_identity() == target) != enrolled
+                    or (enrolled and order.state == 'sale' and not order.iw_posted_delivery_order)):
+                raise UserError('Direct Sales order creation changed protected scope; create with the correct channel and company.')
+        return records
+
+    def action_confirm(self):
+        # A context value from RPC cannot match a process-private object.
+        scoped = self.filtered('iw_ds_scope_enrolled')
+        if not scoped:
+            return super().action_confirm()
+        for order in scoped:
+            order._iw_ds_assert_scope()
+        result = super(SaleOrder, self.with_context(iw_ds_confirm_flow=_IW_DS_CONFIRM_FLOW)).action_confirm()
+        if scoped.filtered(lambda order: order.state == 'sale' and not order.iw_posted_delivery_order):
+            from odoo.exceptions import UserError
+            raise UserError('Direct Sales order failed to latch dispatch protection.')
+        return result
+
+    def write(self, vals):
+        from odoo.exceptions import AccessError, UserError
+        protected = {'iw_ds_scope_enrolled', 'iw_ds_scope_company_id', 'iw_ds_scope_channel_id'}
+        if protected.intersection(vals):
+            raise AccessError('Direct Sales rollout enrolment is server-managed.')
+        relevant = {'company_id', 'x_sales_channel_id', 'x_planned_payment_method', 'state', 'iw_posted_delivery_order'}
+        # A managed order cannot be de-latched by any public code path.
+        if 'iw_posted_delivery_order' in vals and not vals['iw_posted_delivery_order'] and self.filtered('iw_posted_delivery_order'):
+            raise AccessError('Dispatch protection cannot be removed from a managed order.')
+        if (not relevant.intersection(vals) and not _SYNC_FIELDS.intersection(vals)
+                and not self.filtered(lambda order: order.iw_ds_scope_enrolled
+                                      or order.iw_posted_delivery_order
+                                      or order.iw_ds_scope_company_id
+                                      or order.iw_ds_scope_channel_id)):
+            return self._iw_ds_original_write(vals)
+        active_target = self._iw_ds_active_scope() if {'company_id', 'x_sales_channel_id'}.intersection(vals) else None
+        checks = []
+        for order in self:
+            enrolled = order.iw_ds_scope_enrolled
+            managed = order.iw_posted_delivery_order
+            anchor = order._iw_ds_assert_scope()
+            identity = order._iw_ds_identity()
+            proposed = (vals.get('company_id', identity[0]),
+                        vals.get('x_sales_channel_id', identity[1]) or False)
+            if (enrolled or managed) and proposed != identity:
+                raise AccessError('A protected dispatch order cannot change company or Sales Channel.')
+            # Old existing orders keep their existing classification; a
+            # change INTO Direct Sales after activation is not a back door.
+            if (not enrolled and not managed and proposed != identity
+                    and proposed in (anchor, active_target)):
+                raise AccessError('Create a new Direct Sales order instead of changing an existing order into the prospective scope.')
+            if (enrolled and (managed or order.state not in ('draft', 'sent'))
+                    and 'x_planned_payment_method' in vals
+                    and vals['x_planned_payment_method'] != order.x_planned_payment_method):
+                raise AccessError('The planned payment method is locked after Direct Sales confirmation.')
+            confirm_flow = self.env.context.get('iw_ds_confirm_flow') is _IW_DS_CONFIRM_FLOW
+            if enrolled and vals.get('state') == 'sale' and (order.state != 'sale' or not managed) and not confirm_flow:
+                raise AccessError('Use the normal Direct Sales confirmation action.')
+            checks.append((order, enrolled, managed, anchor, identity,
+                           order.x_planned_payment_method if enrolled and (managed or order.state not in ('draft', 'sent')) else None))
+        result = self._iw_ds_original_write(vals)
+        for order, enrolled, managed, anchor, identity, locked_method in checks:
+            current_identity = order._iw_ds_identity()
+            effective_target = active_target
+            # Check indirect recomputation/automation identity changes as well.
+            if (not enrolled and not managed and current_identity != identity
+                    and not effective_target):
+                effective_target = self._iw_ds_active_scope()
+            if (bool(order.iw_ds_scope_enrolled) != bool(enrolled)
+                    or order._iw_ds_enrollment_target() != anchor
+                    or ((enrolled or managed) and current_identity != identity)
+                    or (managed and not order.iw_posted_delivery_order)
+                    or (not enrolled and not managed and current_identity != identity
+                        and current_identity in (anchor, effective_target))
+                    or (locked_method is not None and order.x_planned_payment_method != locked_method)):
+                raise UserError('A write changed protected Direct Sales dispatch state; transaction cancelled.')
+            if enrolled and order.state == 'sale' and not order.iw_posted_delivery_order and not confirm_flow:
+                raise UserError('Direct Sales confirmation must latch dispatch protection.')
+        return result
+
 
 
 class SaleOrderLine(models.Model):
@@ -425,7 +665,7 @@ class AccountMove(models.Model):
                 order.action_lock()
         return result
 
-    def _iw_dispatch_is_paid_or_approved(self, order):
+    def _iw_ds_legacy_dispatch_is_paid_or_approved(self, order):
         self.ensure_one()
         config = self.env["ir.config_parameter"].sudo()
         method = order["x_planned_payment_method"] if "x_planned_payment_method" in order._fields else False
@@ -454,6 +694,51 @@ class AccountMove(models.Model):
             if liquidity and counterpart in receivable and not write_off:
                 received += amount
         return self.currency_id.compare_amounts(received, self.amount_total) >= 0
+
+    def _iw_dispatch_is_paid_or_approved(self, order):
+        self.ensure_one()
+        # R15 companion must explicitly implement the enrolled route.
+        # Without it, never fall back to native COD or credit approval.
+        if order.iw_ds_scope_enrolled:
+            return False
+        return self._iw_ds_legacy_dispatch_is_paid_or_approved(order)
+
+    def _iw_ds_non_cod_dispatch_is_paid_or_approved(self, order):
+        self.ensure_one()
+        if (not order.iw_ds_scope_enrolled or not order.iw_posted_delivery_order
+                or order.state != "sale" or not order._iw_is_dispatch_channel()
+                or self.state != "posted" or self.move_type != "out_invoice"
+                or self.iw_managed_sale_order_id != order):
+            return False
+        method = order["x_planned_payment_method"] if "x_planned_payment_method" in order._fields else False
+        if (not method or method == "cod" or method == self.env["ir.config_parameter"].sudo().get_str("iw_posted_delivery.cod_key")):
+            return False
+        # The exact original native credit and verified-receipt path follows.
+        # The mutable global COD shortcut is deliberately not present here.
+        approved = self.commercial_partner_id.with_company(order.company_id).property_payment_term_id
+        if (
+            approved and self.invoice_payment_term_id == approved
+            and self.invoice_date_due and self.invoice_date and self.invoice_date_due > self.invoice_date
+        ):
+            return True
+        if self.payment_state not in ("in_payment", "paid"):
+            return False
+        partials, _exchange_moves = self._get_reconciled_invoices_partials()
+        received = 0.0
+        for _partial, amount, counterpart in partials:
+            payment = counterpart.move_id.origin_payment_id
+            if not (
+                payment and payment.payment_type == "inbound" and payment.company_id == self.company_id
+                and payment.commercial_partner_id == self.commercial_partner_id
+                and counterpart.move_id.state == "posted"
+                and payment.state in ("in_process", "paid", "reconciled")
+            ):
+                continue
+            liquidity, receivable, write_off = payment._seek_for_lines()
+            if liquidity and counterpart in receivable and not write_off:
+                received += amount
+        return self.currency_id.compare_amounts(received, self.amount_total) >= 0
+
 
 
 class AccountMoveLine(models.Model):

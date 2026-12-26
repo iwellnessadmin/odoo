@@ -1,0 +1,23 @@
+<odoo>
+    <!-- Technical feature flag only, not a second channel field/menu. -->
+    <record id="company_form_iw_channel_policy" model="ir.ui.view">
+        <field name="name">res.company.form.iw.channel.policy</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='currency_id']" position="after">
+                <field name="iw_sale_channel_eligibility_enabled" groups="base.group_system"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="sale_order_form_iw_channel_policy" model="ir.ui.view">
+        <field name="name">sale.order.form.iw.channel.policy</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="iw_sale_channel_eligibility_enabled" invisible="True"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

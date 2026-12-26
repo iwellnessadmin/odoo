@@ -1,0 +1,20 @@
+<odoo>
+    <record id="product_base_form_uom_governance" model="ir.ui.view">
+        <field name="name">iWellness Product UoM change governance</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <!-- Do not change the separate UoM column inside the nested pricelist. -->
+            <xpath expr="(//field[@name='uom_id' and not(ancestor::field)])[1]" position="before">
+                <field name="iw_can_change_base_uom" invisible="1"/>
+            </xpath>
+            <xpath expr="(//field[@name='uom_id' and not(ancestor::field)])[1]" position="attributes">
+                <attribute name="readonly" add="not iw_can_change_base_uom" separator=" or "/>
+            </xpath>
+            <xpath expr="(//field[@name='uom_id' and not(ancestor::field)])[2]" position="attributes">
+                <attribute name="readonly" add="not iw_can_change_base_uom" separator=" or "/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
