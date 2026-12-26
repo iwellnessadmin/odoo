@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, useState, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
@@ -8,7 +8,7 @@ import { ROLE_NAMES, singleChoiceIds, validateChoices } from "./group_choice";
 
 class ContactGroupSingle extends Component {
     static template = "iw_contact_group_single.ContactGroupSingle";
-    static props = { ...standardFieldProps };
+    props = useProps(standardFieldProps);
     setup() {
         this.orm = useService("orm");
         this.state = useState({ choices: [], error: "", busy: false });
