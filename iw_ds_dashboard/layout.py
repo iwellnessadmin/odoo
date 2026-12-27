@@ -3,6 +3,10 @@ from .calculations import achievement
 
 
 def snapshot(data, locale):
+    channel_label = (data.get("channel_label") or "").strip()
+    team_label = (data.get("team_label") or "").strip()
+    if not channel_label or not team_label:
+        raise ValueError("Dashboard scope labels are missing")
     cells, styles, rows = {}, {}, {}
     styles_catalog = {
         "1": {"fontSize": 23, "bold": True, "textColor": "#B95619"},
@@ -50,7 +54,7 @@ def snapshot(data, locale):
             for col, value in zip("ABCDEF", [f"LV{i+1}", money(target) if target else "未設定", money(sales), percent(achieved), percent(data["time_pass"]), label]):
                 put(col, row, value, status_style if col == "F" else 6)
 
-    put("A", 1, "Direct Sales Dashboard", 1)
+    put("A", 1, f"{channel_label} Dashboard", 1)
     rows["0"] = {"size": 40}
     put("A", 2, data["viewer_name"], 4)
     put("B", 2, data["month_label"], 2)
@@ -68,9 +72,9 @@ def snapshot(data, locale):
     else:
         put("A", 7, f"工作日：{data['working_elapsed']} / {data['working_total']} 日", 2)
         put("C", 7, f"時間進度：{percent(data['time_pass'])}", 2)
-    target_table(9, "Direct Sales Team 本月目標", data["team_total"], data["team_targets"])
+    target_table(9, f"{team_label} 本月目標", data["team_total"], data["team_targets"])
     target_table(17, "我的本月目標 · Customer Owner", data["own"], data["own_targets"])
-    band(25, "Direct Sales 團隊排名")
+    band(25, f"{team_label} 團隊排名")
     for col, label in zip("ABC", ["排名", "銷售同事", "Customer Owner Sales"]):
         put(col, 26, label, 4)
     for row, (rank, uid, name, amount) in enumerate(data["ranking"], 27):
@@ -81,18 +85,18 @@ def snapshot(data, locale):
     put("B", end, "團隊合計", 4)
     put("C", end, money(data["team_total"]), 4)
     notes = [
-        "範圍：Sales Channel = Direct Sales；只計已過帳發票及貸項。",
+        f"範圍：Sales Channel = {channel_label}；只計已過帳發票及貸項。",
         "日期：本月 Invoice Date 至今日；金額：未稅淨額，以公司幣別 HKD 計。",
         "個人歸屬按來源訂單目前 Customer Owner／原始 Order Creator。",
-        "團隊業績及排名只計 Direct Sales 團隊成員的 Customer Owner Sales。",
+        f"團隊業績及排名只計 {team_label} 團隊成員的 Customer Owner Sales。",
         "重新載入 Dashboard 會更新結果；目標未設定時不計達標率。",
     ]
     if data["unresolved"]:
-        notes.insert(0, "有未能確定歸屬的 Direct Sales 單據；本頁只列已確認歸屬的金額，請管理員核對。")
+        notes.insert(0, f"有未能確定歸屬的 {channel_label} 單據；本頁只列已確認歸屬的金額，請管理員核對。")
     for row, note in enumerate(notes, end + 2):
         put("A", row, note, 2)
     sheet = {
-        "id": "iw-direct-sales-results", "name": "Direct Sales", "colNumber": 6,
+        "id": "iw-direct-sales-results", "name": "Results", "colNumber": 6,
         "rowNumber": max(42, end + len(notes) + 3),
         "cols": {str(i): {"size": n} for i, n in enumerate([235, 130, 145, 110, 115, 165])},
         "rows": rows, "cells": cells, "styles": styles, "formats": {}, "borders": {},
