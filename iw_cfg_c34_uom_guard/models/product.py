@@ -1,6 +1,6 @@
 # Explicit base product UoM governance; no exception token or import bypass.
 from odoo import api, fields, models, _, SUPERUSER_ID
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 _GROUP = "iw_cfg_c34_uom_guard.group_product_master_uom"
 _HISTORY = ("sale.order.line", "purchase.order.line", "stock.move", "stock.move.line", "account.move.line", "pos.order.line")
@@ -78,3 +78,27 @@ class ProductProduct(models.Model):
             self.check_access("write")
             self.product_tmpl_id._iw_check_base_uom_change(vals["uom_id"])
         return super().write(vals)
+
+
+class SaleOrderLineUomGovernance(models.Model):
+    _inherit = "sale.order.line"
+
+    @api.constrains("product_id", "product_uom_id")
+    def _iw_validate_line_uom(self):
+        lines = self.filtered(lambda line: not line.display_type and line.product_id and line.product_uom_id)
+        lines._compute_allowed_uom_ids()
+        for line in lines:
+            if line.product_uom_id not in line.allowed_uom_ids:
+                raise ValidationError(_("Select a unit of measure available for this product."))
+
+
+class PurchaseOrderLineUomGovernance(models.Model):
+    _inherit = "purchase.order.line"
+
+    @api.constrains("product_id", "uom_id")
+    def _iw_validate_line_uom(self):
+        lines = self.filtered(lambda line: not line.display_type and line.product_id and line.uom_id)
+        lines._compute_allowed_uom_ids()
+        for line in lines:
+            if line.uom_id not in line.allowed_uom_ids:
+                raise ValidationError(_("Select a unit of measure available for this product or its applicable suppliers."))
