@@ -10,6 +10,16 @@ _GROUP = "iw_cfg_c34_member360.group_member360_service"
 # identity token is deliberately not a serializable context flag. Only the
 # private calculation path below has this object.
 _TOKEN = object()
+# Distinct, process-local capability minted only by the exact native ir.cron
+# callback after binding, executor, action and company configuration checks.
+# A serializable context flag, direct server-action run, or arbitrary admin
+# method invocation cannot manufacture either capability.
+_ADMIN_CRON_TOKEN = object()
+_ADMIN_CRON_KEY = "_iw_member360_admin_cron_capability"
+_CRON_XMLID = "iw_cfg_replay.member360_nightly_cron_inactive"
+_ACTION_XMLID = "iw_cfg_replay.member360_nightly_action"
+_LEGACY_XMLID = "iw_cfg_replay.member360_service_inactive"
+_ACTION_CODE = "model._iw_member360_recalculate()"
 _METRICS = {
     "x_studio_first_purchase_date": "date",
     "x_studio_last_purchase_date": "date",
@@ -22,6 +32,12 @@ _AMOUNTS = {k for k, v in _METRICS.items() if v == "monetary"}
 _DATES = {k for k, v in _METRICS.items() if v == "date"}
 _COMPANY_NAME = "I Wellness (HK) Co., Ltd."
 _HK = ZoneInfo("Asia/Hong_Kong")
+
+def _iw_config_ref(env, xid):
+    # Bounded read-only lookup of the fixed configuration aliases. The
+    # scheduler user identity is never elevated for authorization or execution.
+    record = env.ref(xid, raise_if_not_found=False)
+    return record.sudo() if record else record
 
 def next_02_hkt(now_utc=None):
     now = (now_utc or datetime.now(timezone.utc)).astimezone(_HK)
@@ -38,8 +54,30 @@ class ResPartner(models.Model):
         return self.env.uid != SUPERUSER_ID and self.env.user.has_group(_GROUP)
 
     @api.model
+    def _iw_member_admin_cron(self):
+        if self.env.context.get(_ADMIN_CRON_KEY) is not _ADMIN_CRON_TOKEN:
+            return False
+        admin = _iw_config_ref(self.env, "base.user_admin")
+        return bool(admin and admin.active and self.env.uid == admin.id and self.env.uid != SUPERUSER_ID)
+
+    @api.model
+    def _iw_member_legacy_calculation(self):
+        # Backward-compatible while the approved legacy cron is still running
+        # as the exact legacy account; fail closed after the controlled cutover.
+        if not self._iw_member_service():
+            return False
+        user = self.env.user
+        svc = _iw_config_ref(self.env, _LEGACY_XMLID)
+        cron = _iw_config_ref(self.env, _CRON_XMLID)
+        action = _iw_config_ref(self.env, _ACTION_XMLID)
+        return bool(svc and cron and action and user.active and user == svc
+                    and cron.active and cron.user_id == svc
+                    and cron.ir_actions_server_id == action
+                    and action.state == "code" and action.code.strip() == _ACTION_CODE)
+
+    @api.model
     def _iw_member_token_ok(self):
-        return self._iw_member_service() and self.env.context.get("_iw_member_calculation_token") is _TOKEN
+        return (self._iw_member_service() or self._iw_member_admin_cron()) and self.env.context.get("_iw_member_calculation_token") is _TOKEN
 
     def _iw_member_guard(self, vals_list, check_context=False):
         protected = set(_METRICS)
@@ -47,7 +85,7 @@ class ResPartner(models.Model):
         has_defaults = check_context and any("default_" + k in self.env.context for k in protected)
         if (has_metrics or has_defaults) and not self._iw_member_token_ok():
             raise AccessError(_("Purchase Info values can only be changed by the approved calculation service."))
-        if self._iw_member_service() and (
+        if (self._iw_member_service() or self._iw_member_admin_cron()) and (
             not self._iw_member_token_ok() or any(set(vals) - protected for vals in vals_list)
         ):
             raise AccessError(_("The calculation service cannot directly edit contact records."))
@@ -55,7 +93,7 @@ class ResPartner(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         self._iw_member_guard(vals_list, check_context=True)
-        if self._iw_member_service():
+        if self._iw_member_service() or self._iw_member_admin_cron():
             raise AccessError(_("The calculation service cannot create contacts."))
         # Do not create or redeclare Studio fields. On a clean build their
         # exact source schema must be replayed before calculation.
@@ -68,7 +106,7 @@ class ResPartner(models.Model):
         return super().write(vals)
 
     def unlink(self):
-        if self._iw_member_service():
+        if self._iw_member_service() or self._iw_member_admin_cron():
             raise AccessError(_("The calculation service cannot delete contacts."))
         return super().unlink()
 
@@ -88,8 +126,11 @@ class ResPartner(models.Model):
     def _iw_member360_recalculate(self, dry_run=False):
         """Private server-action target. No arbitrary record/field input."""
         user = self.env.user
-        if not self._iw_member_service() or user.has_group("base.group_system") or user.has_group("account.group_account_manager"):
-            raise AccessError(_("Only the dedicated non-administrator Member 360 calculation service may run this action."))
+        legacy = (self._iw_member_legacy_calculation()
+                  and not user.has_group("base.group_system")
+                  and not user.has_group("account.group_account_manager"))
+        if not (legacy or self._iw_member_admin_cron()):
+            raise AccessError(_("Member 360 requires the approved scheduler execution path; direct calculation is not allowed."))
         company = self.env.company
         if user.company_ids != company or user.company_id != company:
             raise AccessError(_("The Member 360 service must be assigned to exactly the approved company."))
@@ -187,3 +228,63 @@ class ResPartner(models.Model):
                      summary["customers"], summary["invoices"], summary["credits"], summary["to_update"],
                      summary["unchanged"], summary["written"], summary["dry_run"])
         return summary
+
+class IrCron(models.Model):
+    _inherit = "ir.cron"
+
+    def _iw_member360_admin_cron_admitted(self, server_action_id):
+        """Admit only the established Member 360 cron/action pair, not a context flag.
+
+        The private Odoo scheduler callback supplies both the record and action
+        identity; native direct server-action calls never pass through here.
+        Company/HKD and customer/refund validation remain in the calculation.
+        """
+        self.ensure_one()
+        cron = _iw_config_ref(self.env, _CRON_XMLID)
+        action = _iw_config_ref(self.env, _ACTION_XMLID)
+        admin = _iw_config_ref(self.env, "base.user_admin")
+        company = _iw_config_ref(self.env, "base.main_company")
+        return bool(cron and action and admin and company and self.id == cron.id
+                    and admin.active and self.env.uid == admin.id and self.env.uid != SUPERUSER_ID
+                    and self.env.context.get("cron_id") == self.id
+                    and self.env.context.get("cron_end_time") is not None
+                    and self.active and self.user_id == admin
+                    and admin.company_id == company and admin.company_ids == company
+                    and self.env.company == company and company.name == _COMPANY_NAME
+                    and company.currency_id.name == "HKD" and company.account_fiscal_country_id.code == "HK"
+                    and self.interval_number == 1 and self.interval_type == "days"
+                    and self.ir_actions_server_id == action and server_action_id == action.id
+                    and action.model_id.model == "res.partner" and action.state == "code"
+                    and action.code.strip() == _ACTION_CODE)
+
+    def _callback(self, cron_name, server_action_id):
+        """Mint the non-serializable capability only on the native callback.
+
+        Preserve the native callback's flushing, commit, rollback, logging and
+        scheduler lifecycle, and leave every other scheduled action unchanged.
+        The existing dedicated service can run until the guarded switch.
+        """
+        self.ensure_one()
+        cron = _iw_config_ref(self.env, _CRON_XMLID)
+        if not cron or self.id != cron.id:
+            return super()._callback(cron_name, server_action_id)
+        admin = _iw_config_ref(self.env, "base.user_admin")
+        config = self.sudo()
+        if admin and config.user_id == admin:
+            if not self._iw_member360_admin_cron_admitted(server_action_id):
+                raise AccessError(_("Member 360 STOP: the approved Administrator scheduler binding or scope is invalid."))
+            # Only native scheduler code reaches this private callback. Do not
+            # expose a context flag or a public method as an authorization path.
+            authorized = self.with_context(**{_ADMIN_CRON_KEY: _ADMIN_CRON_TOKEN})
+            return super(IrCron, authorized)._callback(cron_name, server_action_id)
+        # Until cutover, leave the legacy execution mechanism in place; the
+        # existing member360 method rechecks exact user/cron/action identity.
+        # If a different user is configured it must not run a modified action.
+        svc = _iw_config_ref(self.env, _LEGACY_XMLID)
+        action = _iw_config_ref(self.env, _ACTION_XMLID)
+        if not (svc and action and svc.active and config.active and config.user_id == svc
+                and self.env.uid == svc.id and config.ir_actions_server_id == action
+                and server_action_id == action.id and action.model_id.model == "res.partner"
+                and action.state == "code" and action.code.strip() == _ACTION_CODE):
+            raise AccessError(_("Member 360 STOP: unapproved scheduler executor or action."))
+        return super()._callback(cron_name, server_action_id)
