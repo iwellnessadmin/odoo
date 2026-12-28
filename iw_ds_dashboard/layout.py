@@ -104,6 +104,7 @@ def snapshot(data, locale):
         "backgroundColor": "#F8FAFC", "conditionalFormats": [], "dataValidationRules": [],
         "tables": [], "headerGroups": {"ROW": [], "COL": []}, "comments": {},
     }
-    return {"version": "19.0", "revisionId": "START_REVISION", "sheets": [sheet],
+    return {"version": "19.3.10", "revisionId": "START_REVISION", "sheets": [sheet],
+            "customTableStyles": {}, "listNextId": 1, "namedRanges": {}, "odooLinkReferences": {}, "pivotNextId": 1, "uniqueFigureIds": True,
             "styles": styles_catalog, "formats": {}, "borders": {},
             "settings": {"locale": locale}, "pivots": {}, "lists": {}, "globalFilters": []}
