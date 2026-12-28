@@ -140,6 +140,8 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
     def test_registered_payment_releases_money_gate(self):
         self.env["stock.quant"].sudo()._update_available_quantity(self.product, self.warehouse.lot_stock_id, 2)
         order = self._new_order()
+        # Native Studio shipping prerequisites for a valid paid delivery; keep the actual gate.
+        order.write({"x_studio_delivery_date": fields.Date.today(), "x_studio_delivery_period": "Anytime"})
         self._confirm_managed(order)
         invoice = order._create_invoices()
         invoice.action_post()

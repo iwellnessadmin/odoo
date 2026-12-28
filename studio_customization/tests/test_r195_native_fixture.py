@@ -43,7 +43,7 @@ def _wrap(cls):
     cls._r195_fixture_wrapped=True
 
 # Native loader imports this module only during test-enabled builds.
-for cls in (_sale_order.TestSaleOrder,_sale_template.TestSaleOrderTemplate,_sale_ui.TestUi):_wrap(cls)
+for cls in (_sale_order.TestSaleOrder,_sale_template.TestSaleOrderTemplate,_sale_ui.TestUi,_sale_ui.TestSaleFlowTourPostInstall):_wrap(cls)
 
 @tagged('post_install','-at_install')
 class TestR195FixtureIsolation(TransactionCase):
