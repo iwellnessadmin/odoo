@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 from odoo.tests.common import new_test_user
 
@@ -27,6 +27,54 @@ class TestPostedDelivery(AccountTestInvoicingCommon):
             "list_price": 100,
             "property_account_income_id": cls.company_data["default_account_revenue"].id,
         })
+
+    def test_direct_posting_and_autopost_require_native_accounting_group(self):
+        roots = [
+            "base.group_user",
+            "sales_team.group_sale_salesman_all_leads",
+            "stock.group_stock_user",
+            "base.group_partner_manager",
+        ]
+        if self.env.ref("purchase.group_purchase_user", raise_if_not_found=False):
+            roots.append("purchase.group_purchase_user")
+        actor = new_test_user(
+            self.env, login="iw_posting_guard_ordinary_actor",
+            groups=",".join(roots),
+            company_id=self.company.id, company_ids=[Command.set(self.company.ids)],
+        )
+        self.assertFalse(actor.has_group("account.group_account_invoice"))
+        self.assertTrue(self.operator.has_group("account.group_account_invoice"))
+        journal = self.env["account.journal"].search([
+            ("company_id", "=", self.company.id), ("type", "=", "purchase"),
+        ], limit=1)
+        expense = self.env["account.account"].search([
+            ("company_ids", "in", self.company.ids), ("account_type", "=", "expense"),
+        ], limit=1)
+        self.assertTrue(journal and expense)
+        model = self.env["account.move"].with_company(self.company)
+        bill = model.create({
+            "move_type": "in_invoice", "journal_id": journal.id,
+            "partner_id": self.partner_a.id, "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [Command.create({
+                "name": "Synthetic posting guard expense", "quantity": 1,
+                "price_unit": 10, "account_id": expense.id, "tax_ids": [Command.clear()],
+            })],
+        })
+        restricted = bill.with_user(actor)
+        restricted_model = model.with_user(actor)
+        message = "access rights to post or schedule"
+        for vals in ({"state": "posted"}, {"auto_post": "at_date"}):
+            with self.assertRaisesRegex(AccessError, message):
+                restricted.write(vals)
+            with self.assertRaisesRegex(AccessError, message):
+                restricted_model.create(dict(vals, move_type="in_invoice"))
+        for key, value in (("default_state", "posted"), ("default_auto_post", "at_date")):
+            with self.assertRaisesRegex(AccessError, message):
+                restricted_model.with_context(**{key: value}).create({"move_type": "in_refund"})
+        self.assertEqual(bill.state, "draft")
+        self.assertEqual(bill.auto_post, "no")
+        bill.with_user(self.operator).action_post()
+        self.assertEqual(bill.state, "posted")
 
     def _new_order(self):
         return self.env["sale.order"].with_user(self.operator).with_company(self.company).create({

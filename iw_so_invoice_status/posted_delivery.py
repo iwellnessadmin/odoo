@@ -643,8 +643,27 @@ class AccountMove(models.Model):
             raise UserError(self.env._("The invoice customer, addresses, currency and payment terms must match the Sales Order."))
         return orders
 
+    def _iw_guard_posting_privilege(self, vals_list, use_defaults=False):
+        """Match native _post authorization at direct ORM posting boundaries.
+
+        Never trust an RPC context as an authorization bypass. Existing
+        authorized accounting users and native superuser workflows retain
+        their native ACL and posting checks.
+        """
+        if self.env.su or self.env.user.has_group("account.group_account_invoice"):
+            return
+        context = self.env.context if use_defaults else {}
+        for vals in vals_list:
+            state = vals.get("state", context.get("default_state"))
+            auto_post = vals.get("auto_post", context.get("default_auto_post"))
+            if state == "posted" or auto_post not in (None, False, "no"):
+                raise AccessError(self.env._(
+                    "You do not have the access rights to post or schedule posting of an invoice."
+                ))
+
     @api.model_create_multi
     def create(self, vals_list):
+        self._iw_guard_posting_privilege(vals_list, use_defaults=True)
         if not _is_order_flow(self.env) and (
             self.env.context.get("default_" + _SOURCE_FIELD) or any(_SOURCE_FIELD in vals for vals in vals_list)
         ):
@@ -652,6 +671,7 @@ class AccountMove(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        self._iw_guard_posting_privilege([vals])
         if not _is_invoice_flow(self.env):
             if _SOURCE_FIELD in vals:
                 raise AccessError(self.env._("The source Sales Order is managed by Odoo."))
