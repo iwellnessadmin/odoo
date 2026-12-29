@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="partner_form_legacy_customer" model="ir.ui.view">
+        <field name="name">res.partner.form.iw.legacy.customer</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="studio_customization.odoo_studio_res_part_bd3f4290-1231-4a76-905d-04d43059dcef"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='x_studio_customer_no']" position="before">
+                <field name="iw_legacy_admin" invisible="1"/>
+                <field name="iw_legacy_origin" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_customer_no']" position="attributes">
+                <attribute name="readonly">id or not iw_legacy_admin</attribute>
+                <attribute name="force_save"/>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_customer_no']" position="after">
+                <field name="iw_legacy_since" invisible="not iw_legacy_origin and (id or not iw_legacy_admin or not x_studio_customer_no)" readonly="id or not iw_legacy_admin"/>
+                <field name="iw_legacy_first_purchase" invisible="not iw_legacy_origin and (id or not iw_legacy_admin or not x_studio_customer_no)" readonly="id or not iw_legacy_admin"/>
+                <field name="iw_legacy_last_purchase" invisible="not iw_legacy_origin and (id or not iw_legacy_admin or not x_studio_customer_no)" readonly="id or not iw_legacy_admin"/>
+            </xpath>
+            <!-- Earlier Studio exports omit some read-only metrics from the form.
+                 Match an existing metric if present; otherwise use the stable Customer No.
+                 Setting force_save to 0 prevents protected read-only values from being sent. -->
+            <xpath expr="//field[@name='x_studio_cust_create_date'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_cust_create_date'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_first_purchase_date'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_first_purchase_date'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_last_purchase_date'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_last_purchase_date'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_12m_sales_amount'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_12m_sales_amount'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_12m_sales_count'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_12m_sales_count'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_total_sales_amount'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_total_sales_amount'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_total_sales_count'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_total_sales_count'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+        </field>
+    </record>
+    <function model="res.partner" name="_iw_legacy_install_controls"/>
+</odoo>
