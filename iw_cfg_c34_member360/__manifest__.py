@@ -1,6 +1,6 @@
 {
     "name": "iWellness Member 360 - Protected Purchase Information",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.1.1",
     "author": "iWellness",
     "license": "LGPL-3",
     "depends": ["contacts", "account", "studio_customization"],
