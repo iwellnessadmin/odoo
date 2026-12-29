@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import api, models
 from odoo.exceptions import AccessError
 
 
@@ -29,6 +29,7 @@ def compute_session_info_compat(sessions, native_compute):
 class ResSession(models.Model):
     _inherit = "res.session"
 
+    @api.depends_context("uid")
     def _compute_session_info(self):
         compute_session_info_compat(
             self, lambda records: super(ResSession, records)._compute_session_info()

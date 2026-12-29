@@ -31,7 +31,7 @@ class TestPreferenceLanguageSwitch(TransactionCase):
             cls.env["res.device.log"].create({
                 "user_id": actor.id,
                 "session_identifier": "iw-prefs-r237-test-" + label,
-                "ip_address": "192.0.2.1",
+                "ip_address": "192.0.2.1" if label == "admin" else "192.0.2.2",
                 "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/100.0.0.0",
                 "first_activity": now,
                 "last_activity": now,
@@ -97,15 +97,40 @@ class TestPreferenceLanguageSwitch(TransactionCase):
         other = self._session(self.admin).with_user(self.ordinary)
         with self.assertRaises(AccessError):
             other.check_access("read")
-        altered = session.new({
-            "user_id": ordinary.new({}, origin=ordinary),
-            "session_identifier": "iw-prefs-r237-mismatch",
-        }, origin=session)
+        # A NewId can share the ORM cache with a prior virtual copy of
+        # the same origin. Test the actual guard in both warm and cold cases.
+        for origin, identifier in (
+            (session, "iw-prefs-r237-mismatch"),
+            (other, "iw-prefs-r237-test-admin"),
+        ):
+            self.env.invalidate_all()
+            altered = session.browse().new({
+                "user_id": ordinary.new({}, origin=ordinary),
+                "session_identifier": identifier,
+            }, origin=origin)
+            with self.assertRaises(AccessError):
+                bool(altered.device_ids)
+            with self.assertRaises(AccessError):
+                altered._compute_session_info()
+
+    def test_warm_cache_cross_user_isolation(self):
+        admin = self.env["res.users"].with_user(self.admin).browse(self.admin.id)
+        ordinary = self.env["res.users"].with_user(self.ordinary).browse(self.ordinary.id)
+        source = self._session(self.admin)
+        self.env.invalidate_all()
+        normal = admin.new({
+            "lang": "zh_HK", "session_ids": [Command.link(source.id)],
+        }, origin=admin).session_ids
+        self.assertTrue(normal.device_ids)
+        self.assertEqual(normal.ip_address, "192.0.2.1")
+        other = source.with_user(self.ordinary)
         with self.assertRaises(AccessError):
-            bool(altered.device_ids)
-        forged = other.new({
+            other.check_access("read")
+        forged = other.browse().new({
             "user_id": ordinary.new({}, origin=ordinary),
             "session_identifier": "iw-prefs-r237-test-admin",
         }, origin=other)
         with self.assertRaises(AccessError):
             bool(forged.device_ids)
+        with self.assertRaises(AccessError):
+            forged._compute_session_info()
