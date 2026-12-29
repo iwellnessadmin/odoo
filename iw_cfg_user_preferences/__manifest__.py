@@ -1,6 +1,6 @@
 {
     "name": "iWellness User Preferences Compatibility",
-    "version": "20.0.1.0.1",
+    "version": "20.0.1.0.2",
     "depends": ["base", "web"],
     "author": "iWellness",
     "license": "LGPL-3",

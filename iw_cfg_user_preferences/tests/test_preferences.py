@@ -97,21 +97,28 @@ class TestPreferenceLanguageSwitch(TransactionCase):
         other = self._session(self.admin).with_user(self.ordinary)
         with self.assertRaises(AccessError):
             other.check_access("read")
-        # A NewId can share the ORM cache with a prior virtual copy of
-        # the same origin. Test the actual guard in both warm and cold cases.
         for origin, identifier in (
             (session, "iw-prefs-r237-mismatch"),
             (other, "iw-prefs-r237-test-admin"),
         ):
             self.env.invalidate_all()
-            altered = session.browse().new({
-                "user_id": ordinary.new({}, origin=ordinary),
-                "session_identifier": identifier,
-            }, origin=origin)
             with self.assertRaises(AccessError):
-                bool(altered.device_ids)
-            with self.assertRaises(AccessError):
-                altered._compute_session_info()
+                session.browse().new({
+                    "user_id": ordinary.new({}, origin=ordinary),
+                    "session_identifier": identifier,
+                }, origin=origin)
+        # Guard also refuses a different owner with the correct identifier.
+        with self.assertRaises(AccessError):
+            session.browse().new({
+                "user_id": self.admin.id,
+                "session_identifier": "iw-prefs-r237-test-user",
+            }, origin=session)
+        # Ordinary user can still make a legitimate virtual copy of own session.
+        valid = session.browse().new({
+            "user_id": ordinary.new({}, origin=ordinary),
+            "session_identifier": "iw-prefs-r237-test-user",
+        }, origin=session)
+        self.assertTrue(valid.device_ids)
 
     def test_warm_cache_cross_user_isolation(self):
         admin = self.env["res.users"].with_user(self.admin).browse(self.admin.id)
@@ -126,11 +133,10 @@ class TestPreferenceLanguageSwitch(TransactionCase):
         other = source.with_user(self.ordinary)
         with self.assertRaises(AccessError):
             other.check_access("read")
-        forged = other.browse().new({
-            "user_id": ordinary.new({}, origin=ordinary),
-            "session_identifier": "iw-prefs-r237-test-admin",
-        }, origin=other)
         with self.assertRaises(AccessError):
-            bool(forged.device_ids)
+            other.browse().new({
+                "user_id": ordinary.new({}, origin=ordinary),
+                "session_identifier": "iw-prefs-r237-test-admin",
+            }, origin=other)
         with self.assertRaises(AccessError):
-            forged._compute_session_info()
+            other.browse().new({}, origin=other)
