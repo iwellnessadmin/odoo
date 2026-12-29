@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from dateutil.relativedelta import relativedelta
-from odoo import api, models, _, SUPERUSER_ID
+from odoo import api, fields, models, _, SUPERUSER_ID
 from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
@@ -48,6 +48,136 @@ def next_02_hkt(now_utc=None):
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
+
+    iw_legacy_origin = fields.Boolean(string="Legacy customer", copy=False, readonly=True)
+    iw_legacy_since = fields.Date(string="Legacy Customer Created Date", copy=False)
+    iw_legacy_first_purchase = fields.Date(string="Legacy First Purchase Date", copy=False)
+    iw_legacy_last_purchase = fields.Date(string="Legacy Last Purchase Date", copy=False)
+    iw_legacy_admin = fields.Boolean(compute="_compute_iw_legacy_admin")
+
+    @api.depends_context("uid")
+    def _compute_iw_legacy_admin(self):
+        allowed = self._iw_legacy_admin_allowed()
+        for partner in self:
+            partner.iw_legacy_admin = allowed
+
+    @api.model
+    def _iw_legacy_admin_allowed(self):
+        admin = _iw_config_ref(self.env, "base.user_admin")
+        return bool(admin and admin.active and self.env.uid == admin.id and not self.env.su
+                    and self.env.uid != SUPERUSER_ID)
+
+    @api.model
+    def _iw_legacy_is_customer(self, partner):
+        customer = self.env.ref("studio_customization.contact_role_customer", raise_if_not_found=False)
+        if not customer:
+            raise UserError(_("Customer Contact Group configuration is missing."))
+        return not partner.parent_id and partner.x_studio_contact_group.ids == customer.ids
+
+    @api.model
+    def _iw_legacy_validate_number(self, value):
+        if not isinstance(value, str) or not value or value != value.strip() or any(ord(c) < 32 for c in value):
+            raise UserError(_("Enter the exact historical Customer No. without surrounding whitespace."))
+        # Include inactive partners and all company scopes; do not expose matched contact data.
+        self.env.cr.execute("""
+            SELECT 1 FROM res_partner
+             WHERE lower(btrim(x_studio_customer_no)) = lower(btrim(%s))
+             LIMIT 1
+        """, (value,))
+        if self.env.cr.fetchone():
+            raise UserError(_("This Customer No. already exists."))
+
+    @api.model
+    def _iw_legacy_validate_dates(self, vals):
+        historical = {}
+        today = datetime.now(_HK).date()
+        for field in ("iw_legacy_since", "iw_legacy_first_purchase", "iw_legacy_last_purchase"):
+            try:
+                historical[field] = fields.Date.to_date(vals.get(field)) if vals.get(field) else False
+            except (TypeError, ValueError):
+                raise UserError(_("Enter a valid historical date.")) from None
+            if historical[field] and historical[field] > today:
+                raise UserError(_("Historical dates cannot be in the future."))
+        first, last = historical["iw_legacy_first_purchase"], historical["iw_legacy_last_purchase"]
+        if first and last and first > last:
+            raise UserError(_("First Purchase Date cannot be after Last Purchase Date."))
+        return historical
+
+    def _iw_legacy_assign_number(self):
+        """Called only from guarded create/write, for an unnumbered top-level Customer."""
+        self.ensure_one()
+        if self.x_studio_customer_no or not self._iw_legacy_is_customer(self):
+            return
+        self.check_access("write")
+        locked = self.try_lock_for_update()
+        if not locked:
+            raise UserError(_("Customer Number is being assigned. Retry the operation."))
+        locked.invalidate_recordset(["x_studio_customer_no", "x_studio_contact_group", "parent_id", "company_id"])
+        if locked.x_studio_customer_no or not locked._iw_legacy_is_customer(locked):
+            return
+        company = locked.company_id or locked.env.company
+        seq = locked.env.ref("studio_customization.customer_number_sequence", raise_if_not_found=False)
+        if not seq:
+            raise UserError(_("Approved Customer Number sequence is unavailable."))
+        seq = seq.sudo().with_company(company)
+        if not seq.active or seq.company_id != company or seq.prefix != "C%(year)s" or seq.padding != 5 or not seq.use_date_range:
+            raise UserError(_("Approved Customer Number sequence configuration is invalid."))
+        # Skip any legacy number already occupying a generated number. The unique
+        # index independently enforces concurrent inserts and all archived contacts.
+        for _attempt in range(50):
+            value = seq.next_by_id(sequence_date=datetime.now(_HK).date())
+            if not value:
+                raise UserError(_("Customer Number sequence returned no value."))
+            locked.env.cr.execute("""
+                SELECT 1 FROM res_partner
+                 WHERE lower(btrim(x_studio_customer_no)) = lower(btrim(%s))
+                 LIMIT 1
+            """, (value,))
+            if not locked.env.cr.fetchone():
+                # Do not use sudo to write the partner or a public context bypass.
+                super(ResPartner, locked).write({"x_studio_customer_no": value})
+                return
+        raise UserError(_("Too many Customer Number conflicts. Ask the Administrator to check the sequence."))
+
+    @api.model
+    def _iw_legacy_install_controls(self):
+        """Private install/upgrade data hook, never callable through public RPC."""
+        if not self.env.su:
+            raise AccessError(_("Module installation privileges are required."))
+        if self._fields["x_studio_customer_no"].type != "char":
+            raise UserError(_("Customer Number field schema mismatch."))
+        self.env.cr.execute("""
+            SELECT count(*) FROM (
+                SELECT lower(btrim(x_studio_customer_no)) FROM res_partner
+                 WHERE nullif(btrim(x_studio_customer_no), '') IS NOT NULL
+                 GROUP BY 1 HAVING count(*) > 1
+            ) d
+        """)
+        if self.env.cr.fetchone()[0]:
+            raise UserError(_("Duplicate Customer Numbers exist; stop before activating numbering."))
+        self.env.cr.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS iw_customer_no_normalized_unique
+                ON res_partner (lower(btrim(x_studio_customer_no)))
+             WHERE nullif(btrim(x_studio_customer_no), '') IS NOT NULL
+        """)
+        self.env.cr.execute("""
+            SELECT i.indisunique, i.indisvalid, pg_get_indexdef(i.indexrelid)
+              FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid
+             WHERE c.relname='iw_customer_no_normalized_unique'
+               AND i.indrelid='res_partner'::regclass
+        """)
+        idx = self.env.cr.fetchone()
+        if not idx or not idx[0] or not idx[1] or "lower(btrim(" not in idx[2] or "x_studio_customer_no" not in idx[2] or "WHERE" not in idx[2]:
+            raise UserError(_("Customer Number uniqueness index is invalid."))
+        seq = self.env.ref("studio_customization.customer_number_sequence", raise_if_not_found=False)
+        rule = self.env.ref("studio_customization.generate_customer_no_9bd5712f-d604-4cff-8ff9-12f4d2a90c30", raise_if_not_found=False)
+        company = self.env.ref("base.main_company", raise_if_not_found=False)
+        if not seq or not rule or not company or seq.company_id != company or seq.prefix != "C%(year)s" or seq.padding != 5 or not seq.use_date_range or rule.active:
+            raise UserError(_("Customer numbering controls do not match the approved baseline."))
+        # The guarded ORM implementation replaces the old inactive automation.
+        # Never activate the old rule as well, reset counters, or touch other sequences.
+        if not seq.active:
+            seq.write({"active": True})
 
     @api.model
     def _iw_member_service(self):
@@ -95,15 +225,69 @@ class ResPartner(models.Model):
         self._iw_member_guard(vals_list, check_context=True)
         if self._iw_member_service() or self._iw_member_admin_cron():
             raise AccessError(_("The calculation service cannot create contacts."))
-        # Do not create or redeclare Studio fields. On a clean build their
-        # exact source schema must be replayed before calculation.
-        zeros = {k: False if typ == "date" else 0 for k, typ in _METRICS.items() if k in self._fields}
-        vals_list = [dict(vals, **zeros) for vals in vals_list]
-        return super().create(vals_list)
+        keys = {"x_studio_customer_no", "iw_legacy_origin", "iw_legacy_since",
+                "iw_legacy_first_purchase", "iw_legacy_last_purchase"}
+        if any("default_" + k in self.env.context for k in keys):
+            raise AccessError(_("Customer identity cannot be supplied through context defaults."))
+        prepared = []
+        # Force safe defaults and reject manual customer identifiers on non-Administrator create.
+        for values in vals_list:
+            vals = dict(values)
+            manual = vals.get("x_studio_customer_no") or False
+            if vals.get("iw_legacy_origin"):
+                raise AccessError(_("Legacy Customer status is controlled by the server."))
+            dates = self._iw_legacy_validate_dates(vals)
+            if manual or any(dates.values()):
+                if not manual or not self._iw_legacy_admin_allowed():
+                    raise AccessError(_("Only the Administrator may create a customer with legacy identity and dates."))
+                self._iw_legacy_validate_number(manual)
+            vals.update(dates)
+            vals["x_studio_customer_no"] = manual
+            vals["iw_legacy_origin"] = bool(manual)
+            if dates["iw_legacy_since"]:
+                vals["x_studio_cust_create_date"] = dates["iw_legacy_since"]
+            elif vals.get("x_studio_cust_create_date"):
+                raise AccessError(_("Use Legacy Customer Created Date for historical customers."))
+            # Preserve security: business dates are seeded by validated legacy inputs
+            # only. Money and purchase counts are always initialized to zero.
+            zeros = {k: False if typ == "date" else 0 for k, typ in _METRICS.items() if k in self._fields}
+            zeros["x_studio_first_purchase_date"] = dates["iw_legacy_first_purchase"]
+            zeros["x_studio_last_purchase_date"] = dates["iw_legacy_last_purchase"]
+            vals.update(zeros)
+            prepared.append(vals)
+        records = super().create(prepared)
+        for p in records:
+            is_customer = p._iw_legacy_is_customer(p)
+            if p.iw_legacy_origin and not is_customer:
+                raise UserError(_("Legacy Customer No. may only be assigned to a top-level Customer."))
+            if is_customer:
+                p._iw_legacy_assign_number()
+                if not p.x_studio_cust_create_date:
+                    # Only business date; Odoo technical create_date is not edited.
+                    created = p.create_date.replace(tzinfo=timezone.utc).astimezone(_HK).date()
+                    super(ResPartner, p).write({"x_studio_cust_create_date": created})
+        return records
 
     def write(self, vals):
         self._iw_member_guard([vals])
-        return super().write(vals)
+        legacy = {"iw_legacy_origin", "iw_legacy_since", "iw_legacy_first_purchase", "iw_legacy_last_purchase"}
+        if legacy.intersection(vals):
+            if any(any((p[k] or False) != (fields.Date.to_date(vals[k]) if k != "iw_legacy_origin" and vals[k] else vals[k] or False)
+                       for k in legacy.intersection(vals)) for p in self):
+                raise AccessError(_("Legacy identity and historical source dates are locked after creation."))
+        if "x_studio_customer_no" in vals:
+            if any((p.x_studio_customer_no or False) != (vals["x_studio_customer_no"] or False) for p in self):
+                raise AccessError(_("Customer Number is locked after creation."))
+        if "x_studio_cust_create_date" in vals:
+            if any(p.iw_legacy_since and (fields.Date.to_date(vals["x_studio_cust_create_date"]) if vals["x_studio_cust_create_date"] else False) != p.iw_legacy_since for p in self):
+                raise AccessError(_("Legacy Customer Created Date is locked."))
+        result = super().write(vals)
+        # A contact that becomes a top-level Customer later receives a number
+        # from the controlled source, never a manually edited number.
+        if {"x_studio_contact_group", "parent_id"}.intersection(vals):
+            for p in self:
+                p._iw_legacy_assign_number()
+        return result
 
     def unlink(self):
         if self._iw_member_service() or self._iw_member_admin_cron():
@@ -114,7 +298,8 @@ class ResPartner(models.Model):
         self._iw_member_guard([default or {}], check_context=True)
         out = super().copy_data(default)
         for vals in out:
-            for k in _METRICS:
+            for k in set(_METRICS) | {"iw_legacy_origin", "iw_legacy_since", "iw_legacy_first_purchase",
+                                      "iw_legacy_last_purchase", "x_studio_customer_no", "x_studio_cust_create_date"}:
                 vals.pop(k, None)
         return out
 
@@ -203,7 +388,11 @@ class ResPartner(models.Model):
         updates = []
         for p in customers:
             r = totals[p.id]
-            target = dict(x_studio_first_purchase_date=r["first"], x_studio_last_purchase_date=r["last"],
+            # Source dates supplement only dates, never accounting amounts or counts.
+            first_dates = [d for d in (r["first"], p.iw_legacy_first_purchase) if d]
+            last_dates = [d for d in (r["last"], p.iw_legacy_last_purchase) if d]
+            target = dict(x_studio_first_purchase_date=min(first_dates) if first_dates else False,
+                          x_studio_last_purchase_date=max(last_dates) if last_dates else False,
                           x_studio_12m_sales_amount=round(r["recent_amount"],2), x_studio_12m_sales_count=r["recent_count"],
                           x_studio_total_sales_amount=round(r["amount"],2), x_studio_total_sales_count=r["count"])
             delta = {}
