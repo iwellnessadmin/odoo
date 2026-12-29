@@ -14,16 +14,34 @@
                 <attribute name="readonly">id or not iw_legacy_admin</attribute>
                 <attribute name="force_save"/>
             </xpath>
-            <xpath expr="//field[@name='x_studio_cust_create_date']" position="after">
+            <xpath expr="//field[@name='x_studio_customer_no']" position="after">
                 <field name="iw_legacy_since" invisible="not iw_legacy_origin and (id or not iw_legacy_admin or not x_studio_customer_no)" readonly="id or not iw_legacy_admin"/>
                 <field name="iw_legacy_first_purchase" invisible="not iw_legacy_origin and (id or not iw_legacy_admin or not x_studio_customer_no)" readonly="id or not iw_legacy_admin"/>
                 <field name="iw_legacy_last_purchase" invisible="not iw_legacy_origin and (id or not iw_legacy_admin or not x_studio_customer_no)" readonly="id or not iw_legacy_admin"/>
             </xpath>
-            <xpath expr="//field[@name='x_studio_first_purchase_date']" position="attributes">
-                <attribute name="force_save"/>
+            <!-- Earlier Studio exports omit some read-only metrics from the form.
+                 Match an existing metric if present; otherwise use the stable Customer No.
+                 Setting force_save to 0 prevents protected read-only values from being sent. -->
+            <xpath expr="//field[@name='x_studio_cust_create_date'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_cust_create_date'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
             </xpath>
-            <xpath expr="//field[@name='x_studio_last_purchase_date']" position="attributes">
-                <attribute name="force_save"/>
+            <xpath expr="//field[@name='x_studio_first_purchase_date'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_first_purchase_date'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_last_purchase_date'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_last_purchase_date'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_12m_sales_amount'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_12m_sales_amount'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_12m_sales_count'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_12m_sales_count'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_total_sales_amount'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_total_sales_amount'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='x_studio_total_sales_count'] | //field[@name='x_studio_customer_no'][not(//field[@name='x_studio_total_sales_count'])]" position="attributes">
+                <attribute name="force_save">0</attribute>
             </xpath>
         </field>
     </record>
