@@ -227,7 +227,7 @@ class ResPartner(models.Model):
             raise AccessError(_("The calculation service cannot create contacts."))
         keys = {"x_studio_customer_no", "iw_legacy_origin", "iw_legacy_since",
                 "iw_legacy_first_purchase", "iw_legacy_last_purchase"}
-        if any("default_" + k in self.env.context for k in keys):
+        if any("default_" + k in self.env.context for k in keys | {"x_studio_cust_create_date"}):
             raise AccessError(_("Customer identity cannot be supplied through context defaults."))
         prepared = []
         # Force safe defaults and reject manual customer identifiers on non-Administrator create.
@@ -248,6 +248,9 @@ class ResPartner(models.Model):
                 vals["x_studio_cust_create_date"] = dates["iw_legacy_since"]
             elif vals.get("x_studio_cust_create_date"):
                 raise AccessError(_("Use Legacy Customer Created Date for historical customers."))
+            else:
+                # Do not inherit a business date from context or ir.default.
+                vals["x_studio_cust_create_date"] = False
             # Preserve security: business dates are seeded by validated legacy inputs
             # only. Money and purchase counts are always initialized to zero.
             zeros = {k: False if typ == "date" else 0 for k, typ in _METRICS.items() if k in self._fields}
@@ -279,8 +282,16 @@ class ResPartner(models.Model):
             if any((p.x_studio_customer_no or False) != (vals["x_studio_customer_no"] or False) for p in self):
                 raise AccessError(_("Customer Number is locked after creation."))
         if "x_studio_cust_create_date" in vals:
-            if any(p.iw_legacy_since and (fields.Date.to_date(vals["x_studio_cust_create_date"]) if vals["x_studio_cust_create_date"] else False) != p.iw_legacy_since for p in self):
-                raise AccessError(_("Legacy Customer Created Date is locked."))
+            target = fields.Date.to_date(vals["x_studio_cust_create_date"]) if vals["x_studio_cust_create_date"] else False
+            for p in self:
+                if (p.x_studio_cust_create_date or False) == target:
+                    continue
+                # Keep the approved native Set Customer Created Date automation
+                # compatible: it can initialize only a blank date to the actual
+                # technical creation date in Hong Kong, never backdate or overwrite.
+                actual = p.create_date.replace(tzinfo=timezone.utc).astimezone(_HK).date() if p.create_date else False
+                if p.iw_legacy_since or p.x_studio_cust_create_date or not target or target != actual:
+                    raise AccessError(_("Customer Created Date is locked; use Legacy Customer Created Date when creating an old customer."))
         result = super().write(vals)
         # A contact that becomes a top-level Customer later receives a number
         # from the controlled source, never a manually edited number.
