@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <record id="partner_form_legacy_customer" model="ir.ui.view">
+    <!-- On an existing database, Studio monetary fields using native currency_id
+         are registered only when the full Odoo registry is loaded.
+         Fresh installations load this view normally; upgrades load it in the
+         end-migration after all native/manual fields are available. -->
+    <data noupdate="1">
+    <record id="partner_form_legacy_customer" model="ir.ui.view" forcecreate="0">
         <field name="name">res.partner.form.iw.legacy.customer</field>
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="studio_customization.odoo_studio_res_part_bd3f4290-1231-4a76-905d-04d43059dcef"/>
@@ -45,5 +50,6 @@
             </xpath>
         </field>
     </record>
+    </data>
     <function model="res.partner" name="_iw_legacy_install_controls"/>
 </odoo>
