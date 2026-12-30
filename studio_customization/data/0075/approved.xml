@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="odoo_studio_default__ff058043-2331-4bc6-a20b-524ea116ca49" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form//field[@name='x_name']" position="attributes">
+          <attribute name="string">Supplier Sub Contact Group</attribute>
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="default_form_view_fo_52433029-89b0-4b2c-8489-cabce5e764e3" />
+    <field name="key">studio_customization.odoo_studio_default__ff058043-2331-4bc6-a20b-524ea116ca49</field>
+    <field name="mode">extension</field>
+    <field name="model">x_supplier_sub_contact</field>
+    <field name="name">Odoo Studio: Default form view for x_supplier_sub_contact customization</field>
+    <field name="priority">99</field>
+    <field name="type">form</field>
+  </record></data></odoo>

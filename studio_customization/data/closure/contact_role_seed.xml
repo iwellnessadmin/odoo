@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="contact_role_customer" model="x_contact_group"><field name="x_name">Customer</field><field name="x_active" eval="True" /></record><record id="contact_role_supplier" model="x_contact_group"><field name="x_name">Supplier</field><field name="x_active" eval="True" /></record><record id="contact_role_staff" model="x_contact_group"><field name="x_name">Staff</field><field name="x_active" eval="True" /></record></data></odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Same two-node view compatibility scope proven in C78 R8 isolated DB.
+         Do not apply in Production before new Build and role acceptance. -->
+    <record id="view_pos_cost_supplier_context_compat" model="ir.ui.view">
+        <field name="name">iw.c78.pos.cost.supplier.context.compat</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="purchase.view_product_supplier_inherit"/>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='seller_ids']" position="attributes">
+                <attribute name="groups">base.group_system,account.group_account_manager</attribute>
+            </xpath>
+            <xpath expr="//field[@name='variant_seller_ids']" position="attributes">
+                <attribute name="groups">base.group_system,account.group_account_manager</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

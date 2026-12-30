@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_multiline_text_s_a5871c83-0b33-4582-91e5-4168c47da1fa" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">text</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Delivery Notes</field>
+    <field name="model">sale.order</field>
+    <field name="model_id" ref="sale.model_sale_order" />
+    <field name="name">x_studio_delivery_notes</field>
+    <field name="on_delete" eval="False" />
+  </record></data></odoo>

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_text_product_fam_cab57193-3b82-4c3d-b561-e3ce5de6e5dc" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">char</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Product Family Code</field>
+    <field name="model">x_product_family</field>
+    <field name="model_id" ref="product_family_6a9dfa8f-41c3-4f17-98f3-1bc651196750" />
+    <field name="name">x_studio_product_family_code</field>
+    <field name="on_delete" eval="False" />
+  </record></data></odoo>

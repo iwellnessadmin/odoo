@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="odoo_studio_default__3a981438-48d2-441a-a820-8facf80e7fbf" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form//field[@name='x_name']" position="attributes">
+          <attribute name="string">Product Family Name</attribute>
+        </xpath>
+        <xpath expr="/form//group[@name='studio_group_1e31b1_left']" position="inside">
+          <field name="x_studio_product_family_code" />
+          <field name="x_studio_brand" options="{'create_name_field': 'x_name'}" />
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="default_form_view_fo_ab3ad04b-f7a5-42c9-993c-f73f914f900a" />
+    <field name="key">studio_customization.odoo_studio_default__3a981438-48d2-441a-a820-8facf80e7fbf</field>
+    <field name="mode">extension</field>
+    <field name="model">x_product_family</field>
+    <field name="name">Odoo Studio: Default form view for x_product_family customization</field>
+    <field name="priority">99</field>
+    <field name="type">form</field>
+  </record></data></odoo>

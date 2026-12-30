@@ -1,0 +1,25 @@
+<odoo>
+    <record id="sale_order_form_cod_arrangement" model="ir.ui.view">
+        <field name="name">sale.order.form.cod.arrangement</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet" position="inside">
+                <group string="COD arrangement" groups="sales_team.group_sale_salesman"
+                       invisible="not iw_c14_can_record_cod and not iw_c14_can_clear_cod">
+                    <field name="iw_c14_can_record_cod" invisible="1"/>
+                    <field name="iw_c14_can_clear_cod" invisible="1"/>
+                    <field name="iw_c14_cod_arrangement_valid" string="Arrangement recorded and current" readonly="1"/>
+                    <field name="prepayment_amount" string="Required prepayment"
+                           invisible="not iw_c14_can_record_cod" readonly="not iw_c14_can_record_cod"/>
+                    <field name="prepayment_percent" string="Agreed prepayment percentage" widget="percentage"
+                           invisible="not iw_c14_can_record_cod" readonly="1"/>
+                    <button name="action_iw_c14_record_cod_arrangement" type="object"
+                            string="Record COD Arrangement" invisible="not iw_c14_can_record_cod"/>
+                    <button name="action_iw_c14_clear_cod_arrangement" type="object"
+                            string="Clear COD Arrangement" invisible="not iw_c14_can_clear_cod"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

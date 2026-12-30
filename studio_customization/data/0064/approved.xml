@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="item_group_group_sys_376ac22b-4985-47c4-84be-06cda5dd3016" model="ir.access" context="{'studio': True}">
+    <field name="group_id" ref="base.group_system" />
+    <field name="model_id" ref="item_group_9b757231-e543-4eae-9f7f-10bcbf62e2c5" />
+    <field name="name">Item Group group_system</field>
+    <field name="operation">crud</field>
+  </record></data></odoo>

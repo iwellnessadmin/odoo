@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="execute_code_copy_9a153525-1d32-4c33-8d69-7602a79a7944" model="ir.actions.server" context="{'studio': True}">
+    <field name="code">
+# Clear incompatible Item Group on Category change
+# On UI change - Product Template
+# No explicit database write()
+
+if record:
+    group = record.x_studio_item_group
+    category = record.categ_id
+
+    if group and category:
+        allowed = group.x_studio_allowed_product_categories
+
+        if category.id not in allowed.ids:
+            record.update({
+                'x_studio_item_group': False
+            })
+</field>
+    <field name="model_id" ref="product.model_product_template" />
+    <field name="state">code</field>
+    <field name="name">Execute Code</field>
+    <field name="usage">base_automation</field>
+  <field name="binding_model_id" eval="False" /></record><record id="uat_clear_invalid_it_1a51cd1a-610b-4c67-a84c-1c9871ca531c" model="base.automation" context="{'studio': True}">
+    <field name="model_id" ref="product.model_product_template" />
+    <field name="action_server_ids" eval="[(6, 0, [ref('execute_code_copy_9a153525-1d32-4c33-8d69-7602a79a7944')])]" />
+    <field name="trigger">on_change</field>
+    <field name="filter_domain">[]</field>
+    <field name="name">Product - Auto Clear Incompatible Item Group</field>
+    <field name="on_change_field_ids" eval="[(6, 0, [ref('product.field_product_template__categ_id')])]" />
+  <field name="active" eval="False" /></record></data></odoo>

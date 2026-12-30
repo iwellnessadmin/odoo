@@ -1,0 +1,1 @@
+{'name': 'iWellness COD Dispatch Control — R195 release candidate', 'author': 'iWellness', 'version': '20.0.0.4.3', 'license': 'LGPL-3', 'depends': ['iw_so_invoice_status'], 'data': ['views/cod_arrangement.xml'], 'auto_install': False, 'installable': True, 'pre_init_hook': 'guard_r195_companion_pre_init', 'post_init_hook': 'guard_r195_companion_post_init'}

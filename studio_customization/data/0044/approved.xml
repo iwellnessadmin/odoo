@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_integer_contact_6895ea65-f912-438b-87e5-7d491778e7d2" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">integer</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Total Sales Count</field>
+    <field name="model">res.partner</field>
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="name">x_studio_total_sales_count</field>
+    <field name="on_delete" eval="False" />
+  </record></data></odoo>

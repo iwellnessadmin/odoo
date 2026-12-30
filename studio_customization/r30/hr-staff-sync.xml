@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="update_contact_staff_1377f431-47fd-4245-8b64-53e2fe8b021b" model="ir.actions.server" context="{'studio': True}">
+    <field name="model_id" ref="hr.model_hr_employee" />
+    <field name="state">code</field>
+    <field name="name">Update Contact Staff No.</field>
+    <field name="usage">base_automation</field>
+    <field name="binding_model_id" eval="False" /><field name="code">for entry in records or record:
+    employee = entry.sudo(False)
+    partner = employee.work_contact_id
+    if not employee.x_studio_staff_no or not partner:
+        continue
+    if not partner.has_access('read') or (partner.company_id and partner.company_id != employee.company_id):
+        raise UserError('Work Contact cannot be synchronized in this company.')
+    if partner.x_studio_staff_no != employee.x_studio_staff_no:
+        partner.check_access('write')
+        partner.write({'x_studio_staff_no': employee.x_studio_staff_no})
+</field></record><record id="sync_staff_no_to_con_b1d372e6-3251-4e6a-9e89-579534031a0c" model="base.automation" context="{'studio': True}">
+    <field name="model_id" ref="hr.model_hr_employee" />
+    <field name="action_server_ids" eval="[(6, 0, [ref('update_contact_staff_1377f431-47fd-4245-8b64-53e2fe8b021b')])]" />
+    <field name="trigger">on_create_or_write</field>
+    <field name="filter_domain">["&amp;", ("x_studio_staff_no", "!=", False), ("work_contact_id", "!=", False)]</field>
+    <field name="name">Sync Staff No. to Contact</field>
+  <field name="active" eval="False" /><field name="trigger_field_ids" eval="[(6, 0, [ref('studio_customization.new_text_employee_bcc4bded-d0c6-48e3-bdd3-69b44553d93a'), ref('hr.field_hr_employee__work_contact_id')])]" /></record></data></odoo>

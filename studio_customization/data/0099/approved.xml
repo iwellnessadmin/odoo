@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="product_family_b73948e5-c57a-4e37-995d-5a61bb406a21" model="ir.actions.act_window" context="{'studio': True}">
+    <field name="help">&lt;p class="o_view_nocontent_smiling_face"&gt;
+                    This is your new action.
+                &lt;/p&gt;
+                &lt;p&gt;By default, it contains a list and a form view and possibly
+                    other view types depending on the options you chose for your model.
+                &lt;/p&gt;
+                &lt;p&gt;
+                    You can start customizing these screens by clicking on the Studio icon on the
+                    top right corner (you can also customize this help message there).
+                &lt;/p&gt;
+            </field>
+    <field name="name">Product Family</field>
+    <field name="res_model">x_product_family</field>
+  </record></data></odoo>

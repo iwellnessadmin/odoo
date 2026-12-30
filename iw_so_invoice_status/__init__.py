@@ -136,7 +136,7 @@ class SaleOrder(models.Model):
                 raise ValidationError("Order Creator must be an internal user of the order company.")
 
     iw_so_invoice_status = fields.Char(
-        string="Status", compute="_compute_iw_so_invoice_status", compute_sudo=False,
+        string="Invoice Business Status", compute="_compute_iw_so_invoice_status", compute_sudo=False,
         search="_search_iw_so_invoice_status",
         readonly=True, store=False, copy=False, groups="sales_team.group_sale_salesman",
     )
@@ -489,3 +489,5 @@ from . import attribution
 from . import delivery_amendment
 from . import posted_delivery
 from . import invoice_review
+
+from .release_guard import guard_r195_provider_fresh, guard_r195_provider_fresh_post

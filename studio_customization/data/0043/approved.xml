@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_monetary_contact_5c73e2a8-87a5-4b99-a7d8-d0eaaeb77aa7" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">monetary</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Total Sales Amount</field>
+    <field name="model">res.partner</field>
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="name">x_studio_total_sales_amount</field>
+    <field name="on_delete" eval="False" />
+    <field name="currency_field">currency_id</field>
+  </record></data></odoo>

@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="1"><record id="assign_customer_no_4408a04f-2425-460f-a446-e47825135008" model="ir.actions.server" context="{'studio': True}">
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="state">code</field>
+    <field name="name">Assign Customer No.</field>
+    <field name="usage">base_automation</field>
+  <field name="binding_model_id" eval="False" /><field name="code">customer_group = env.ref('studio_customization.contact_role_customer', raise_if_not_found=False)
+sequence = env.ref('studio_customization.customer_number_sequence', raise_if_not_found=False)
+if not customer_group or not sequence or not sequence.active:
+    raise UserError('Customer Number initialization has not been approved.')
+for contact in records or record:
+    contact = contact.sudo(False)
+    if contact.x_studio_customer_no or contact.parent_id or customer_group not in contact.x_studio_contact_group:
+        continue
+    contact.check_access('write')
+    locked = contact.try_lock_for_update()
+    if not locked:
+        raise UserError('Customer Number is being assigned. Retry the operation.')
+    contact = locked
+    contact.invalidate_recordset(['x_studio_customer_no', 'x_studio_contact_group', 'parent_id', 'company_id'])
+    if contact.x_studio_customer_no or contact.parent_id or customer_group not in contact.x_studio_contact_group:
+        continue
+    expected_company = contact.company_id or contact.env.company
+    if sequence.company_id != expected_company:
+        raise UserError('Customer Number sequence and contact company do not match.')
+    number = sequence.with_company(expected_company).next_by_id()
+    if not number:
+        raise UserError('Customer Number sequence returned no value.')
+    contact.write({'x_studio_customer_no': number})
+</field></record><record id="generate_customer_no_9bd5712f-d604-4cff-8ff9-12f4d2a90c30" model="base.automation" context="{'studio': True}">
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="action_server_ids" eval="[(6, 0, [ref('assign_customer_no_4408a04f-2425-460f-a446-e47825135008')])]" />
+    <field name="trigger">on_create_or_write</field>
+    <field name="filter_domain" eval="['&amp;', '&amp;', ('x_studio_contact_group', 'in', [ref('studio_customization.contact_role_customer')]), ('x_studio_customer_no', '=', False), ('parent_id', '=', False)]" />
+    <field name="name">Generate Customer No.</field>
+    <field name="trigger_field_ids" eval="[(6, 0, [ref('new_many2many_contac_e84efb29-3084-4576-ac01-04bd9b6dd0c4')])]" />
+  <field name="active" eval="False" /></record></data></odoo>

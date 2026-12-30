@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="contacts_supplier_su_3480d6ac-1992-41a8-a4b6-489e700f140b" model="ir.ui.menu" context="{'studio': True}">
+    <field name="action" ref="supplier_sub_contact_54f47eb9-975c-47ec-92bd-27c2d702e56b" />
+    <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]" />
+    <field name="name">Supplier Sub Contact Group</field>
+    <field name="parent_id" ref="contacts.menu_contacts" />
+    <field name="sequence">37</field>
+  </record></data></odoo>

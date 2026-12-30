@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+  <data noupdate="1">
+    <record id="brand_7c56cd868ba5098d" model="x_brand">
+      <field name="x_name">iSeanol</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="0" />
+    </record>
+    <record id="brand_272c8ebc1f02fe28" model="x_brand">
+      <field name="x_name">Dr.Omega</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="1" />
+    </record>
+    <record id="brand_a78a116650865077" model="x_brand">
+      <field name="x_name">天和正健</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="2" />
+    </record>
+    <record id="brand_df0d2c7124121a76" model="x_brand">
+      <field name="x_name">美國健營</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="3" />
+    </record>
+    <record id="brand_1e4d65d2cc19ea50" model="x_brand">
+      <field name="x_name">iWellness</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="4" />
+    </record>
+    <record id="brand_d1ff0211e6e86a5c" model="x_brand">
+      <field name="x_name">Seanol</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="5" />
+    </record>
+    <record id="brand_2a7fb2da1cff9b65" model="x_brand">
+      <field name="x_name">Maire 美肌堂</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="6" />
+    </record>
+    <record id="brand_a468ec34a8de2317" model="x_brand">
+      <field name="x_name">禪食49</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="7" />
+    </record>
+    <record id="brand_36e67d3a8f128f64" model="x_brand">
+      <field name="x_name">Kanehide Bio</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="8" />
+    </record>
+    <record id="brand_15ed16108d8eb54e" model="x_brand">
+      <field name="x_name">SeanoGen</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="9" />
+    </record>
+    <record id="brand_d9f384d501b0b2f4" model="x_brand">
+      <field name="x_name">Dr.Rainbow</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="10" />
+    </record>
+    <record id="brand_bafad67373a0d5c3" model="x_brand">
+      <field name="x_name">TranzAlpine</field>
+      <field name="x_active" eval="True" />
+      <field name="x_studio_sequence" eval="12" />
+    </record>
+  </data>
+</odoo>

@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="default_search_view__ec75416f-b5f9-4266-98fd-dc0735b609d0" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <search>
+        <field name="x_name" />
+        <separator />
+        <filter string="Archived" name="archived_x_contact_group" domain="[['x_active', '=', False]]" />
+        <separator />
+      </search>
+    </field>
+    <field name="key">studio_customization.default_search_view__ec75416f-b5f9-4266-98fd-dc0735b609d0</field>
+    <field name="model">x_contact_group</field>
+    <field name="name">Default search view for x_contact_group</field>
+    <field name="type">search</field>
+  </record></data></odoo>

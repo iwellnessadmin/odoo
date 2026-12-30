@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="odoo_studio_sale_ord_cdc46e3b-b07f-4a6c-a641-2c599737ecae" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="/form//field[@name='partner_id']" position="after">
+          <field name="x_sales_channel_id" options="{&quot;no_create&quot;:true}" required="True" />
+        </xpath>
+        <xpath expr="/form//field[@name='note']" position="before">
+          <field name="x_studio_delivery_notes" />
+        </xpath>
+      </data>
+    </field>
+    <field name="inherit_id" ref="sale.view_order_form" />
+    <field name="key">studio_customization.odoo_studio_sale_ord_cdc46e3b-b07f-4a6c-a641-2c599737ecae</field>
+    <field name="mode">extension</field>
+    <field name="model">sale.order</field>
+    <field name="name">Odoo Studio: sale.order.form customization</field>
+    <field name="priority">200</field>
+    <field name="type">form</field>
+  </record></data></odoo>

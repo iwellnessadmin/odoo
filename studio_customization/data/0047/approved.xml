@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_selection_sales__75d80339-933c-4355-b8e2-3554c3413d8b" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">selection</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Delivery Period</field>
+    <field name="model">sale.order</field>
+    <field name="model_id" ref="sale.model_sale_order" />
+    <field name="name">x_studio_delivery_period</field>
+    <field name="on_delete" eval="False" />
+    <field name="selection">[('Anytime', 'Anytime'), ('09am-01pm', '09am-01pm'), ('01pm-06pm', '01pm-06pm')]</field>
+  </record></data></odoo>

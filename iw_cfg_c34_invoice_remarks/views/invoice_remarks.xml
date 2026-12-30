@@ -1,0 +1,10 @@
+<odoo>
+    <template id="invoice_remarks_nonempty" inherit_id="iw_so_invoice_status.report_invoice_document_sales_order_review">
+        <xpath expr="//div[@name='iw_invoice_delivery_notes']" position="attributes">
+            <attribute name="t-if">iw_review and (iw_review.get('delivery_notes') or '').strip()</attribute>
+        </xpath>
+        <xpath expr="//div[@name='iw_invoice_delivery_notes']/strong" position="replace">
+            <strong><t t-if="o.env.lang == 'zh_HK'">備註</t><t t-else="">Remarks</t></strong>
+        </xpath>
+    </template>
+</odoo>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="inventory_item_group_5ef3eed0-2cd3-4c97-a2bf-80fcff3cd4af" model="ir.ui.menu" context="{'studio': True}">
+    <field name="action" ref="item_group_e66346bf-e29a-4ac2-9010-4b78fbb00cc8" />
+    <field name="name">Item Group</field>
+    <field name="parent_id" ref="stock.menu_stock_root" />
+    <field name="sequence">103</field>
+  </record></data></odoo>

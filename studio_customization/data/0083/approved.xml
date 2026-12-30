@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="default_form_view_fo_ab3ad04b-f7a5-42c9-993c-f73f914f900a" model="ir.ui.view" context="{'studio': True}">
+    <field name="arch" type="xml">
+      <form>
+        <header />
+        <sheet string="Product Family">
+          <widget name="web_ribbon" text="Archived" bg_color="text-bg-danger" invisible="x_active" />
+          <field name="x_active" invisible="1" />
+          <div class="oe_title">
+            <h1>
+              <field name="x_name" required="1" placeholder="Name..." />
+            </h1>
+          </div>
+          <group name="studio_group_1e31b1">
+            <group name="studio_group_1e31b1_left" />
+            <group name="studio_group_1e31b1_right" />
+          </group>
+        </sheet>
+      </form>
+    </field>
+    <field name="key">studio_customization.default_form_view_fo_ab3ad04b-f7a5-42c9-993c-f73f914f900a</field>
+    <field name="model">x_product_family</field>
+    <field name="name">Default form view for x_product_family</field>
+    <field name="type">form</field>
+  </record></data></odoo>

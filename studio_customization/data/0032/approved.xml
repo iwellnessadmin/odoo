@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="new_many2one_product_08ca6032-25fa-447a-9887-d02eb82ef306" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">many2one</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Item Group</field>
+    <field name="model">product.template</field>
+    <field name="model_id" ref="product.model_product_template" />
+    <field name="name">x_studio_item_group</field>
+    <field name="relation">x_item_group</field>
+  </record></data></odoo>

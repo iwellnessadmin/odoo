@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo><data noupdate="0"><record id="active_brand_1f50ddea-b9f3-4660-ac72-4eef218ff368" model="ir.model.fields" context="{'studio': True}">
+    <field name="ttype">boolean</field>
+    <field name="copied" eval="True" />
+    <field name="field_description">Active</field>
+    <field name="model">x_brand</field>
+    <field name="model_id" ref="brand_7dd0fb39-685f-478e-82a6-0e4a89b52e2f" />
+    <field name="name">x_active</field>
+    <field name="on_delete" eval="False" />
+  </record></data></odoo>
